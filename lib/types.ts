@@ -1,0 +1,156 @@
+export type VaiTro =
+  | "ADMIN"
+  | "NV_Y_TE"
+  | "NV_KHO"
+  | "NV_TAI_CHINH"
+  | "NV_HO_TRO"
+  | "NGUOI_DUNG";
+
+export type TrangThaiTaiKhoan = "HOAT_DONG" | "BI_KHOA";
+
+export type TrangThaiDangKy =
+  | "CHO_XAC_NHAN"
+  | "DA_XAC_NHAN"
+  | "DA_TIEM"
+  | "DA_HUY"
+  | "VANG_MAT";
+
+export interface LoginRequest {
+  tenDangNhap: string;
+  matKhau: string;
+}
+
+export interface TaiKhoanResponse {
+  maTaiKhoan: number;
+  tenDangNhap: string;
+  email: string | null;
+  maVaiTro: number;
+  tenVaiTro: VaiTro;
+  trangThai: TrangThaiTaiKhoan;
+}
+
+export interface AuthResponse {
+  tokenType: string;
+  accessToken: string;
+  accessTokenExpiresIn: number;
+  refreshToken: string;
+  refreshTokenExpiresIn: number;
+  taiKhoan: TaiKhoanResponse;
+}
+
+export interface ApiErrorResponse {
+  timestamp: string;
+  status: number;
+  error: string;
+  message: string;
+  path: string;
+  errors?: Record<string, string>;
+}
+
+export interface ThongKeTongQuanResponse {
+  thoiDiem: string;
+  soKhachHang: number;
+  soNhanVien: number;
+  soVacXin: number;
+  soVacXinHetHang: number;
+  soDangKyChoXacNhan: number;
+  soDangKyDaXacNhan: number;
+  soLichTiem7NgayToi: number;
+  soMuiTiemHomNay: number;
+  soMuiTiemThangNay: number;
+  doanhThuHomNay: number;
+  doanhThuThangNay: number;
+  soLoSapHetHang: number;
+  soLoSapHetHan: number;
+  soCauHoiChuaTraLoi: number;
+  soPhanHoiSauTiem7NgayQua: number;
+  soNhacLichThatBai: number;
+}
+
+export interface LichTiemChungResponse {
+  maLichTiem: number;
+  thoiGianTiem: string;
+  diaDiem: string;
+  maVacXin: number;
+  tenVacXin: string;
+  loaiVacXin: string | null;
+  phongTriBenh: string | null;
+  giaBan: number | null;
+  doTuoiKhuyenNghi: string | null;
+  soLuongDuKien: number | null;
+  soChoDaDangKy: number;
+  soChoConLai: number | null;
+  maNhanVien: number | null;
+  tenNhanVien: string | null;
+  ghiChu: string | null;
+}
+
+export interface DangKyTiemResponse {
+  maDangKy: number;
+  trangThai: TrangThaiDangKy;
+  ngayDangKy: string;
+  soLuong: number;
+  maNguoiDung: number;
+  tenNguoiDung: string;
+  soDienThoai: string | null;
+  maVacXin: number;
+  tenVacXin: string;
+  giaBan: number | null;
+  thanhTien: number | null;
+  maLichTiem: number | null;
+  thoiGianTiem: string | null;
+  diaDiem: string | null;
+}
+
+export interface ThongTinDichBenhResponse {
+  maDichBenh: number;
+  maVacXinPhong: number | null;
+  tenVacXinPhong: string | null;
+  thoiDiemKhaoSat: string;
+  diaChi: string;
+  loaiBenhDich: string;
+  soNguoiBiNhiem: number | null;
+  duongLayNhiem: string | null;
+  tacHaiSucKhoe: string | null;
+  ghiChu: string | null;
+}
+
+export type TinhTrangVacXin = "CON_HANG" | "HET_HANG";
+
+export interface VacXinResponse {
+  maVacXin: number;
+  tenVacXin: string;
+  loaiVacXin: string | null;
+  phongTriBenh: string | null;
+  soGiayPhep: string | null;
+  nuocSanXuat: string | null;
+  hamLuong: string | null;
+  dieuKienBaoQuan: string | null;
+  doTuoiTiemChung: string | null;
+  giaBan: number | null;
+  donViTinh: string | null;
+  soLuongTon: number;
+  tinhTrang: TinhTrangVacXin;
+}
+
+export interface CauHoiThuongGapResponse {
+  maCauHoi: number;
+  noiDungCauHoi: string;
+  noiDungTraLoi: string;
+  thoiGianTraLoi: string;
+}
+
+export interface ThacMacTuVanRequest {
+  email: string;
+  noiDungCauHoi: string;
+}
+
+export interface PageResponse<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
