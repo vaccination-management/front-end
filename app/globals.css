@@ -18,6 +18,11 @@ body {
   font-family: var(--font-sans);
 }
 
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
 .bg-medical-pattern {
   background-image:
     radial-gradient(circle at 20% 15%, rgb(45 212 191 / 0.25), transparent 40%),

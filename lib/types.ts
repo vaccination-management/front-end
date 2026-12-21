@@ -15,6 +15,33 @@ export type TrangThaiDangKy =
   | "DA_HUY"
   | "VANG_MAT";
 
+export type GioiTinh = "NAM" | "NU" | "KHAC";
+
+export interface RegisterRequest {
+  tenDangNhap: string;
+  email: string;
+  matKhau: string;
+  hoTen: string;
+  ngaySinh: string | null;
+  gioiTinh: GioiTinh | null;
+  diaChi: string | null;
+  soDienThoai: string | null;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  matKhauMoi: string;
+  xacNhanMatKhauMoi: string;
+}
+
+export interface MessageResponse {
+  message: string;
+}
+
 export interface LoginRequest {
   tenDangNhap: string;
   matKhau: string;
