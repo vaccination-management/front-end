@@ -1,6 +1,7 @@
 import type { ApiResult } from "./mock-api";
 import { mockStaffDetail, mockVaccinationHistory, mockVaccines } from "./mock-data";
 import type {
+  CreateMedicalRecordRequest,
   HoSoBenhAnRequest,
   HoSoBenhAnResponse,
   KeDonVacXinRequest,
@@ -49,6 +50,11 @@ export const mockMedicalRecords: HoSoBenhAnResponse[] = [
   recordOf(15, 58, "2025-10-11", "Tăng huyết áp, đang điều trị ổn định"),
   recordOf(12, 61, "2021-05-04", "Dị ứng nhẹ với đạm sữa bò", 5, "Nguyễn Văn Minh"),
   recordOf(8, 15, "2025-03-02", "Không có tiền sử dị ứng thuốc"),
+];
+
+export const mockPatientsWithoutRecord: NguoiDungResponse[] = [
+  { maNguoiDung: 73, maTaiKhoan: null, tenDangNhap: null, email: null, hoTen: "Đặng Minh Khang", ngaySinh: "2024-07-18", gioiTinh: "NAM", diaChi: "Quận Tân Bình, TP. Hồ Chí Minh", soDienThoai: "0977123456", nguoiGiamHo: "Đặng Thị Mai (mẹ)" },
+  { maNguoiDung: 70, maTaiKhoan: 70, tenDangNhap: "thu.vo", email: "thu.vo@email.local", hoTen: "Võ Anh Thư", ngaySinh: "1998-02-25", gioiTinh: "NU", diaChi: "Quận 7, TP. Hồ Chí Minh", soDienThoai: "0903667788", nguoiGiamHo: null },
 ];
 
 function row(
@@ -217,4 +223,94 @@ export async function mockPrescribeVaccine(
       ...(request.lieuLuong ? { lieuLuong: request.lieuLuong } : {}),
     }),
   };
+}
+
+let nextRecordId = 24;
+
+export async function mockCreateMedicalRecord(
+  request: CreateMedicalRecordRequest,
+  records: HoSoBenhAnResponse[],
+): Promise<ApiResult<HoSoBenhAnResponse>> {
+  await wait();
+  const path = "/api/v1/medical-records";
+  const patient = [...mockPatients, ...mockPatientsWithoutRecord].find((p) => p.maNguoiDung === request.maNguoiDung);
+  if (!patient)
+    return {
+      ok: false,
+      error: {
+        timestamp: new Date().toISOString(),
+        status: 404,
+        error: "Not Found",
+        message: `Không tìm thấy khách hàng với id ${request.maNguoiDung}`,
+        path,
+      },
+    };
+  if (records.some((r) => r.maNguoiDung === request.maNguoiDung))
+    return {
+      ok: false,
+      error: {
+        timestamp: new Date().toISOString(),
+        status: 409,
+        error: "Conflict",
+        message: "Khách hàng đã có hồ sơ bệnh án",
+        path,
+      },
+    };
+  return {
+    ok: true,
+    data: {
+      maHoSo: nextRecordId++,
+      maNguoiDung: patient.maNguoiDung,
+      tenNguoiDung: patient.hoTen,
+      ngaySinh: patient.ngaySinh,
+      gioiTinh: patient.gioiTinh,
+      soDienThoai: patient.soDienThoai,
+      nguoiGiamHo: patient.nguoiGiamHo,
+      maNhanVien: mockStaffDetail.maNhanVien,
+      tenNhanVien: mockStaffDetail.hoTen,
+      ngayLap: request.ngayLap ?? nowIsoDateTime().slice(0, 10),
+      ghiChu: request.ghiChu,
+    },
+  };
+}
+
+function historyConflict(message: string, path: string): ApiResult<never> {
+  return {
+    ok: false,
+    error: { timestamp: new Date().toISOString(), status: 409, error: "Conflict", message, path },
+  };
+}
+
+export async function mockUpdateVaccinationHistory(
+  history: LichSuTiemKeDonResponse,
+  request: LichSuTiemKeDonRequest,
+): Promise<ApiResult<LichSuTiemKeDonResponse>> {
+  await wait();
+  const path = `/api/v1/vaccination-histories/${history.maChiTiet}`;
+  if (history.maLoKho != null && request.maVacXin !== history.maVacXin)
+    return historyConflict(`Mũi tiêm đã xuất từ lô ${history.soLo}, không thể đổi sang vắc xin khác`, path);
+  const vaccine = mockVaccines.find((v) => v.maVacXin === request.maVacXin);
+  return {
+    ok: true,
+    data: {
+      ...history,
+      maVacXin: request.maVacXin,
+      tenVacXin: vaccine?.tenVacXin ?? history.tenVacXin,
+      thoiGianTiem: request.thoiGianTiem,
+      diaDiem: request.diaDiem,
+      lieuLuong: request.lieuLuong ?? vaccine?.hamLuong ?? null,
+      phanUngSauTiem: request.phanUngSauTiem,
+      thoiGianTiemTiepTheo: request.thoiGianTiemTiepTheo,
+    },
+  };
+}
+
+export async function mockDeleteVaccinationHistory(history: LichSuTiemKeDonResponse): Promise<ApiResult<null>> {
+  await wait(500);
+  if (history.maLoKho != null)
+    return historyConflict(
+      `Mũi tiêm đã xuất kho từ lô ${history.soLo} nên không thể xóa; hãy sửa thông tin nếu ghi nhận sai`,
+      `/api/v1/vaccination-histories/${history.maChiTiet}`,
+    );
+  return { ok: true, data: null };
 }

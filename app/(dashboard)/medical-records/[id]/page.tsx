@@ -5,6 +5,7 @@ import { PageHeader, primaryLinkClass, secondaryLinkClass } from "@/components/d
 import { Icon } from "@/components/icon";
 import { RecordDetail } from "@/components/medical/record-detail";
 import { findMedicalRecord, medicalRecordParams } from "@/lib/medical-lookup";
+import { mockStaffDetail } from "@/lib/mock-data";
 
 export const metadata: Metadata = {
   title: "Xem hồ sơ bệnh án",
@@ -44,7 +45,12 @@ export default async function MedicalRecordPage({ params }: PageProps<"/medical-
           </>
         }
       />
-      <RecordDetail record={data.record} patient={data.patient} histories={data.histories} />
+      <RecordDetail
+        record={data.record}
+        patient={data.patient}
+        histories={data.histories}
+        canDeleteHistory={mockStaffDetail.tenVaiTro === "ADMIN"}
+      />
     </div>
   );
 }

@@ -68,10 +68,13 @@ export const MESSAGES = {
   recordDateRequired: "Ngày lập không được để trống",
   recordDateNotFuture: "Ngày lập không được ở tương lai",
   recordNoteMax: `Ghi chú tối đa ${LIMITS.longText} ký tự`,
+  customerRequired: "Mã khách hàng không được để trống",
   shotTimeRequired: "Thời gian tiêm không được để trống",
   shotTimeNotFuture: "Thời gian tiêm không được ở tương lai",
   doseMax: `Liều lượng tối đa ${LIMITS.dose} ký tự`,
   reactionMax: `Phản ứng sau tiêm tối đa ${LIMITS.longText} ký tự`,
+  prescribedAtRequired: "Thời gian kê đơn không được để trống",
+  prescribedAtNotFuture: "Thời gian kê đơn không được ở tương lai",
   nextDoseRequired: "Thời gian tiêm tiếp theo không được để trống",
   nextDoseFuture: "Thời gian tiêm tiếp theo phải ở tương lai",
   nextDoseAfterShot: "Thời gian tiêm tiếp theo phải sau thời gian tiêm",
@@ -275,6 +278,15 @@ export const fieldRules = {
   recordDate: <T>() => [
     rules.required<T>(MESSAGES.recordDateRequired),
     rules.notFutureDate<T>(MESSAGES.recordDateNotFuture),
+  ],
+  customer: <T>() => [rules.required<T>(MESSAGES.customerRequired)],
+  prescribedAt: <T>() => [
+    rules.required<T>(MESSAGES.prescribedAtRequired),
+    rules.notFutureDateTime<T>(MESSAGES.prescribedAtNotFuture),
+  ],
+  nextDoseRequired: <T>(shotField: keyof T) => [
+    rules.required<T>(MESSAGES.nextDoseRequired),
+    rules.after<T>(shotField, MESSAGES.nextDoseAfterShot),
   ],
   recordNote: <T>() => [rules.maxLength<T>(LIMITS.longText, MESSAGES.recordNoteMax)],
   shotTime: <T>() => [

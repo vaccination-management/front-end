@@ -15,7 +15,7 @@ import {
   TextField,
 } from "@/components/ui/form-field";
 import { formatDateTime } from "@/lib/format";
-import { mockAddVaccinationHistory } from "@/lib/mock-medical";
+import { mockAddVaccinationHistory, mockUpdateVaccinationHistory } from "@/lib/mock-medical";
 import type { HoSoBenhAnResponse, LichSuTiemKeDonResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useNowIsoDateTime } from "@/lib/use-today";
@@ -30,7 +30,7 @@ interface HistoryValues {
   thoiGianTiemTiepTheo: string;
 }
 
-const schema: Schema<HistoryValues> = {
+const shotSchema: Schema<HistoryValues> = {
   maVacXin: fieldRules.vaccine(),
   thoiGianTiem: fieldRules.shotTime(),
   diaDiem: [rules.maxLength<HistoryValues>(LIMITS.place, MESSAGES.placeMax)],
@@ -39,13 +39,36 @@ const schema: Schema<HistoryValues> = {
   thoiGianTiemTiepTheo: fieldRules.nextDoseAfter<HistoryValues>("thoiGianTiem"),
 };
 
-const blankToNull = (value: string) => (value.trim() ? value.trim() : null);
+const prescriptionSchema: Schema<HistoryValues> = {
+  ...shotSchema,
+  thoiGianTiem: fieldRules.prescribedAt(),
+  thoiGianTiemTiepTheo: fieldRules.nextDoseRequired<HistoryValues>("thoiGianTiem"),
+};
 
-export function HistoryForm({ record, vaccines }: { record: HoSoBenhAnResponse; vaccines: VacXinResponse[] }) {
+const blankToNull = (value: string) => (value.trim() ? value.trim() : null);
+const toInputDateTime = (value: string | null) => (value ? value.slice(0, 16) : "");
+
+interface HistoryFormProps {
+  record: HoSoBenhAnResponse;
+  vaccines: VacXinResponse[];
+  history?: LichSuTiemKeDonResponse;
+}
+
+export function HistoryForm({ record, vaccines, history }: HistoryFormProps) {
   const backHref = `/medical-records/${record.maHoSo}`;
+  const isEdit = history !== undefined;
+  const isPrescription = history?.loaiBanGhi === "KE_DON";
+  const vaccineLocked = history?.maLoKho != null;
   const form = useForm<HistoryValues>({
-    initialValues: { maVacXin: "", thoiGianTiem: "", diaDiem: "", lieuLuong: "", phanUngSauTiem: "", thoiGianTiemTiepTheo: "" },
-    schema,
+    initialValues: {
+      maVacXin: history ? String(history.maVacXin) : "",
+      thoiGianTiem: toInputDateTime(history?.thoiGianTiem ?? null),
+      diaDiem: history?.diaDiem ?? "",
+      lieuLuong: history?.lieuLuong ?? "",
+      phanUngSauTiem: history?.phanUngSauTiem ?? "",
+      thoiGianTiemTiepTheo: toInputDateTime(history?.thoiGianTiemTiepTheo ?? null),
+    },
+    schema: isPrescription ? prescriptionSchema : shotSchema,
   });
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
@@ -59,14 +82,17 @@ export function HistoryForm({ record, vaccines }: { record: HoSoBenhAnResponse; 
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockAddVaccinationHistory(record, {
+    const request = {
       maVacXin: Number(values.maVacXin),
       thoiGianTiem: `${values.thoiGianTiem}:00`,
       diaDiem: blankToNull(values.diaDiem),
       lieuLuong: blankToNull(values.lieuLuong),
-      phanUngSauTiem: blankToNull(values.phanUngSauTiem),
+      phanUngSauTiem: isPrescription ? null : blankToNull(values.phanUngSauTiem),
       thoiGianTiemTiepTheo: values.thoiGianTiemTiepTheo ? `${values.thoiGianTiemTiepTheo}:00` : null,
-    });
+    };
+    const result = history
+      ? await mockUpdateVaccinationHistory(history, request)
+      : await mockAddVaccinationHistory(record, request);
     setSubmitting(false);
     if (!result.ok) {
       form.setFormError(result.error.message);
@@ -77,12 +103,12 @@ export function HistoryForm({ record, vaccines }: { record: HoSoBenhAnResponse; 
 
   if (saved) {
     return (
-      <Card title="Đã ghi nhận mũi tiêm">
+      <Card title={isEdit ? "Đã cập nhật bản ghi" : "Đã ghi nhận mũi tiêm"}>
         <div className="p-6">
           <AuthResult
             icon="checkCircle"
             tone="success"
-            title="Ghi nhận mũi tiêm thành công"
+            title={isEdit ? "Cập nhật bản ghi thành công" : "Ghi nhận mũi tiêm thành công"}
             actions={
               <Link href={backHref} className={primaryActionClass}>
                 Về hồ sơ bệnh án
@@ -93,7 +119,10 @@ export function HistoryForm({ record, vaccines }: { record: HoSoBenhAnResponse; 
               <strong className="text-slate-900">{saved.tenVacXin}</strong> · {formatDateTime(saved.thoiGianTiem)}
             </p>
             {saved.thoiGianTiemTiepTheo && (
-              <p className="mt-1">Hẹn mũi tiếp theo: {formatDateTime(saved.thoiGianTiemTiepTheo)}</p>
+              <p className="mt-1">
+                {isPrescription ? "Thời gian tiêm dự kiến" : "Hẹn mũi tiếp theo"}:{" "}
+                {formatDateTime(saved.thoiGianTiemTiepTheo)}
+              </p>
             )}
           </AuthResult>
         </div>
@@ -106,17 +135,21 @@ export function HistoryForm({ record, vaccines }: { record: HoSoBenhAnResponse; 
       <FormAlert message={form.formError} />
       <p className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
         <Icon name="alertCircle" className="mt-0.5 size-4 shrink-0" />
-        Dùng để ghi nhận mũi tiêm ở nơi khác hoặc nhập hồ sơ cũ; không trừ tồn kho. Mũi tiêm tại trung tâm được ghi
-        nhận khi hoàn tất đăng ký tiêm.
+        {isEdit
+          ? vaccineLocked
+            ? `Mũi tiêm đã xuất kho từ lô ${history?.soLo} nên không đổi được vắc xin. Sửa thông tin không làm thay đổi tồn kho.`
+            : "Sửa thông tin bản ghi không làm thay đổi tồn kho."
+          : "Dùng để ghi nhận mũi tiêm ở nơi khác hoặc nhập hồ sơ cũ; không trừ tồn kho. Mũi tiêm tại trung tâm được ghi nhận khi hoàn tất đăng ký tiêm."}
       </p>
 
-      <Card title="Thông tin mũi tiêm">
+      <Card title={isPrescription ? "Thông tin kê đơn" : "Thông tin mũi tiêm"}>
         <div className="space-y-4 p-5">
           <SelectField
             id={form.fieldId("maVacXin")}
-            label="Vắc xin đã tiêm"
+            label={isPrescription ? "Vắc xin kê đơn" : "Vắc xin đã tiêm"}
             required
             icon="vial"
+            disabled={vaccineLocked}
             placeholder="Chọn vắc xin"
             options={vaccines.map((v) => ({ value: String(v.maVacXin), label: `${v.tenVacXin} – ${v.phongTriBenh}` }))}
             value={values.maVacXin}
@@ -127,7 +160,7 @@ export function HistoryForm({ record, vaccines }: { record: HoSoBenhAnResponse; 
             <div className="w-full sm:w-60">
               <TextField
                 id={form.fieldId("thoiGianTiem")}
-                label="Thời gian tiêm"
+                label={isPrescription ? "Thời gian kê đơn" : "Thời gian tiêm"}
                 required
                 type="datetime-local"
                 icon="clock"
@@ -151,30 +184,35 @@ export function HistoryForm({ record, vaccines }: { record: HoSoBenhAnResponse; 
               />
             </div>
           </FieldRow>
-          <TextField
-            id={form.fieldId("diaDiem")}
-            label="Nơi tiêm"
-            icon="mapPin"
-            maxLength={LIMITS.place}
-            placeholder="vd: Trạm y tế Phường 5"
-            value={values.diaDiem}
-            onChange={(e) => setField("diaDiem", e.target.value)}
-            error={errors.diaDiem}
-          />
-          <TextAreaField
-            id={form.fieldId("phanUngSauTiem")}
-            label="Phản ứng sau tiêm"
-            rows={3}
-            maxChars={LIMITS.longText}
-            placeholder="Bỏ trống nếu bình thường, vd: sốt nhẹ 38°C trong 1 ngày"
-            value={values.phanUngSauTiem}
-            onChange={(e) => setField("phanUngSauTiem", e.target.value)}
-            error={errors.phanUngSauTiem}
-          />
+          {!isPrescription && (
+            <TextField
+              id={form.fieldId("diaDiem")}
+              label="Nơi tiêm"
+              icon="mapPin"
+              maxLength={LIMITS.place}
+              placeholder="vd: Trạm y tế Phường 5"
+              value={values.diaDiem}
+              onChange={(e) => setField("diaDiem", e.target.value)}
+              error={errors.diaDiem}
+            />
+          )}
+          {!isPrescription && (
+            <TextAreaField
+              id={form.fieldId("phanUngSauTiem")}
+              label="Phản ứng sau tiêm"
+              rows={3}
+              maxChars={LIMITS.longText}
+              placeholder="Bỏ trống nếu bình thường, vd: sốt nhẹ 38°C trong 1 ngày"
+              value={values.phanUngSauTiem}
+              onChange={(e) => setField("phanUngSauTiem", e.target.value)}
+              error={errors.phanUngSauTiem}
+            />
+          )}
           <div className="w-full sm:w-60">
             <TextField
               id={form.fieldId("thoiGianTiemTiepTheo")}
-              label="Hẹn mũi tiếp theo"
+              label={isPrescription ? "Thời gian tiêm dự kiến" : "Hẹn mũi tiếp theo"}
+              required={isPrescription}
               type="datetime-local"
               icon="calendar"
               fieldWidth="full"
@@ -193,7 +231,7 @@ export function HistoryForm({ record, vaccines }: { record: HoSoBenhAnResponse; 
           Quay lại
         </Link>
         <SubmitButton loading={submitting} loadingText="Đang lưu..." fullWidth={false}>
-          Ghi nhận mũi tiêm
+          {isEdit ? "Lưu thay đổi" : "Ghi nhận mũi tiêm"}
         </SubmitButton>
       </div>
     </form>

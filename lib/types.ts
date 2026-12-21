@@ -258,6 +258,12 @@ export interface PhieuNhapXuatKhoResponse {
   tenNhanVien: string | null;
 }
 
+export interface CreateMedicalRecordRequest {
+  maNguoiDung: number;
+  ngayLap: string | null;
+  ghiChu: string | null;
+}
+
 export interface HoSoBenhAnRequest {
   ngayLap: string;
   ghiChu: string | null;
