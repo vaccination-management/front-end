@@ -24,9 +24,11 @@ export function useNowIsoDateTime(): string | undefined {
 export function useDefaultToday(
   currentValue: string,
   apply: (value: string) => void,
-  kind: "date" | "datetime" = "date",
+  kind: "date" | "datetime" | "now" = "date",
 ) {
-  const defaultValue = useClientValue(() => (kind === "date" ? isoDateFromToday(0) : nextHourIsoDateTime()));
+  const defaultValue = useClientValue(() =>
+    kind === "date" ? isoDateFromToday(0) : kind === "now" ? nowIsoDateTime() : nextHourIsoDateTime(),
+  );
   const applied = useRef(false);
   useEffect(() => {
     if (!defaultValue || applied.current) return;

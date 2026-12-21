@@ -1,4 +1,12 @@
-import type { GioiTinh, LoaiPhieu, TinhTrangLoKho, TrangThaiDangKy, TrangThaiTaiKhoan, VaiTro } from "./types";
+import type {
+  GioiTinh,
+  LoaiBanGhi,
+  LoaiPhieu,
+  TinhTrangLoKho,
+  TrangThaiDangKy,
+  TrangThaiTaiKhoan,
+  VaiTro,
+} from "./types";
 
 export const GENDER_LABELS: Record<GioiTinh, string> = {
   NAM: "Nam",
@@ -21,6 +29,22 @@ export const RECEIPT_TYPE: Record<LoaiPhieu, { label: string; className: string 
   NHAP: { label: "Nhập kho", className: "bg-teal-50 text-teal-800 ring-teal-600/20" },
   XUAT: { label: "Xuất kho", className: "bg-amber-50 text-amber-800 ring-amber-600/20" },
 };
+
+export const RECORD_TYPE: Record<LoaiBanGhi, { label: string; className: string }> = {
+  TIEM: { label: "Đã tiêm", className: "bg-teal-50 text-teal-800 ring-teal-600/20" },
+  KE_DON: { label: "Kê đơn", className: "bg-violet-50 text-violet-700 ring-violet-600/20" },
+};
+
+export function formatAge(birthDate: string | null | undefined, today: string | undefined): string {
+  if (!birthDate || !today) return "—";
+  const [by, bm, bd] = birthDate.slice(0, 10).split("-").map(Number);
+  const [ty, tm, td] = today.slice(0, 10).split("-").map(Number);
+  let months = (ty - by) * 12 + (tm - bm);
+  if (td < bd) months -= 1;
+  if (months < 0) return "—";
+  if (months < 24) return `${months} tháng tuổi`;
+  return `${Math.floor(months / 12)} tuổi`;
+}
 
 export const ROLE_BADGE: Record<VaiTro, string> = {
   ADMIN: "bg-violet-50 text-violet-700 ring-violet-600/20",
