@@ -30,26 +30,54 @@ interface RegistrationValues {
 
 const initialValues: RegistrationValues = { maNguoiDung: "", maVacXin: "", maLichTiem: "", soLuong: "1" };
 
-const schema: Schema<RegistrationValues> = {
-  maNguoiDung: [rules.required<RegistrationValues>(REGISTRATION_MESSAGES.customerRequired)],
+const customerSchema: Schema<RegistrationValues> = {
   maVacXin: fieldRules.vaccine(),
   soLuong: dosesRule<RegistrationValues>(),
+};
+
+const staffSchema: Schema<RegistrationValues> = {
+  maNguoiDung: [rules.required<RegistrationValues>(REGISTRATION_MESSAGES.customerRequired)],
+  ...customerSchema,
 };
 
 const serverFields: [string, keyof RegistrationValues][] = [
   ["khách hàng", "maNguoiDung"],
   ["Khách hàng đã có đăng ký", "maVacXin"],
   ["Lịch tiêm chỉ còn", "maLichTiem"],
+  ["Lịch tiêm đã diễn ra", "maLichTiem"],
 ];
 
-interface RegistrationFormProps {
-  customers: NguoiDungResponse[];
-  vaccines: VacXinResponse[];
-  existing: DangKyTiemResponse[];
-}
+const NO_CUSTOMERS: NguoiDungResponse[] = [];
 
-export function RegistrationForm({ customers, vaccines, existing }: RegistrationFormProps) {
-  const form = useForm<RegistrationValues>({ initialValues, schema });
+type RegistrationFormProps =
+  | {
+      mode: "staff";
+      customers: NguoiDungResponse[];
+      vaccines: VacXinResponse[];
+      existing: DangKyTiemResponse[];
+    }
+  | {
+      mode: "customer";
+      selfCustomerId: number;
+      vaccines: VacXinResponse[];
+      existing: DangKyTiemResponse[];
+      initialVaccineId?: number;
+      initialScheduleId?: number;
+    };
+
+export function RegistrationForm(props: RegistrationFormProps) {
+  const { vaccines, existing } = props;
+  const isCustomer = props.mode === "customer";
+  const customers = props.mode === "staff" ? props.customers : NO_CUSTOMERS;
+  const listHref = isCustomer ? "/my-registrations" : "/registrations";
+  const form = useForm<RegistrationValues>({
+    initialValues: {
+      ...initialValues,
+      maVacXin: props.mode === "customer" && props.initialVaccineId ? String(props.initialVaccineId) : "",
+      maLichTiem: props.mode === "customer" && props.initialScheduleId ? String(props.initialScheduleId) : "",
+    },
+    schema: isCustomer ? customerSchema : staffSchema,
+  });
   const { values, errors, setField } = form;
   const [customerQuery, setCustomerQuery] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -74,12 +102,13 @@ export function RegistrationForm({ customers, vaccines, existing }: Registration
     setSubmitting(true);
     const result = await mockCreateRegistration(
       {
-        maNguoiDung: Number(values.maNguoiDung),
+        maNguoiDung: isCustomer ? null : Number(values.maNguoiDung),
         maVacXin: Number(values.maVacXin),
         maLichTiem: values.maLichTiem ? Number(values.maLichTiem) : null,
         soLuong: Number(values.soLuong),
       },
       existing,
+      props.mode === "customer" ? props.selfCustomerId : undefined,
     );
     setSubmitting(false);
     if (result.ok) {
@@ -87,7 +116,7 @@ export function RegistrationForm({ customers, vaccines, existing }: Registration
       return;
     }
     const field = serverFields.find(([text]) => result.error.message.includes(text))?.[1];
-    if (field) form.setFieldError(field, result.error.message);
+    if (field && !(isCustomer && field === "maNguoiDung")) form.setFieldError(field, result.error.message);
     else form.setFormError(result.error.message);
   }
 
@@ -101,8 +130,8 @@ export function RegistrationForm({ customers, vaccines, existing }: Registration
             title="Đăng ký tiêm thành công"
             actions={
               <div className="flex flex-col gap-3 sm:flex-row">
-                <Link href="/registrations" className={primaryActionClass}>
-                  Về danh sách đăng ký
+                <Link href={listHref} className={primaryActionClass}>
+                  {isCustomer ? "Xem lịch hẹn của tôi" : "Về danh sách đăng ký"}
                 </Link>
                 <button
                   type="button"
@@ -112,7 +141,7 @@ export function RegistrationForm({ customers, vaccines, existing }: Registration
                   }}
                   className={secondaryButtonClass}
                 >
-                  Đăng ký cho khách khác
+                  {isCustomer ? "Đăng ký vắc xin khác" : "Đăng ký cho khách khác"}
                 </button>
               </div>
             }
@@ -124,7 +153,11 @@ export function RegistrationForm({ customers, vaccines, existing }: Registration
             <p className="mt-1">
               {created.thoiGianTiem ? `${formatDateTime(created.thoiGianTiem)} · ${created.diaDiem}` : "Chưa chọn đợt tiêm"}
             </p>
-            <p className="mt-3 text-xs text-slate-500">Đăng ký đang chờ xác nhận. Khách sẽ nhận email khi được xác nhận.</p>
+            <p className="mt-3 text-xs text-slate-500">
+              {isCustomer
+                ? "Đăng ký đang chờ trung tâm xác nhận. Bạn sẽ nhận email khi đăng ký được xác nhận."
+                : "Đăng ký đang chờ xác nhận. Khách sẽ nhận email khi được xác nhận."}
+            </p>
           </AuthResult>
         </div>
       </Card>
@@ -135,31 +168,40 @@ export function RegistrationForm({ customers, vaccines, existing }: Registration
     <form onSubmit={handleSubmit} noValidate className="grid gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <FormAlert message={form.formError} />
-        <Card title="Khách hàng" description="Nhân viên đăng ký hộ phải chọn khách hàng.">
-          <div className="grid gap-4 p-5 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-            <TextField
-              id="tim-khach"
-              label="Tìm khách hàng"
-              icon="search"
-              placeholder="Họ tên, SĐT hoặc mã KH"
-              value={customerQuery}
-              onChange={(e) => setCustomerQuery(e.target.value)}
-            />
-            <SelectField
-              id={form.fieldId("maNguoiDung")}
-              label="Khách hàng"
-              required
-              icon="user"
-              placeholder={customerOptions.length ? "Chọn khách hàng" : "Không tìm thấy khách hàng"}
-              options={customerOptions}
-              value={values.maNguoiDung}
-              onChange={(e) => setField("maNguoiDung", e.target.value)}
-              error={errors.maNguoiDung}
-            />
-          </div>
-        </Card>
+        {!isCustomer && (
+          <Card title="Khách hàng" description="Nhân viên đăng ký hộ phải chọn khách hàng.">
+            <div className="grid gap-4 p-5 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+              <TextField
+                id="tim-khach"
+                label="Tìm khách hàng"
+                icon="search"
+                placeholder="Họ tên, SĐT hoặc mã KH"
+                value={customerQuery}
+                onChange={(e) => setCustomerQuery(e.target.value)}
+              />
+              <SelectField
+                id={form.fieldId("maNguoiDung")}
+                label="Khách hàng"
+                required
+                icon="user"
+                placeholder={customerOptions.length ? "Chọn khách hàng" : "Không tìm thấy khách hàng"}
+                options={customerOptions}
+                value={values.maNguoiDung}
+                onChange={(e) => setField("maNguoiDung", e.target.value)}
+                error={errors.maNguoiDung}
+              />
+            </div>
+          </Card>
+        )}
 
-        <Card title="Vắc xin & đợt tiêm" description="Có thể chỉ đăng ký theo vắc xin và chọn đợt tiêm sau.">
+        <Card
+          title="Vắc xin & đợt tiêm"
+          description={
+            isCustomer
+              ? "Chọn đợt tiêm còn chỗ, hoặc chỉ đăng ký theo vắc xin để trung tâm sắp lịch giúp bạn."
+              : "Có thể chỉ đăng ký theo vắc xin và chọn đợt tiêm sau."
+          }
+        >
           <div className="space-y-4 p-5">
             <SelectField
               id={form.fieldId("maVacXin")}
@@ -212,12 +254,12 @@ export function RegistrationForm({ customers, vaccines, existing }: Registration
         </Card>
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Link href="/registrations" className={secondaryButtonClass}>
+          <Link href={listHref} className={secondaryButtonClass}>
             <Icon name="chevronRight" className="size-4 rotate-180" />
             Quay lại
           </Link>
           <SubmitButton loading={submitting} loadingText="Đang đăng ký..." fullWidth={false}>
-            Tạo đăng ký
+            {isCustomer ? "Đăng ký tiêm" : "Tạo đăng ký"}
           </SubmitButton>
         </div>
       </div>

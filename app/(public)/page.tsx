@@ -355,7 +355,12 @@ export default function PublicHomePage() {
             title="Chọn ngày tiêm phù hợp"
             description="Chọn ngày trên lịch để xem các buổi tiêm, kể cả những tháng tiếp theo. Mỗi buổi có số chỗ giới hạn để đảm bảo chất lượng khám sàng lọc."
           />
-          <ScheduleCalendar schedules={mockSchedules} vaccines={mockVaccines} registerHref="/login" />
+          <ScheduleCalendar
+            schedules={mockSchedules}
+            vaccines={mockVaccines}
+            registerHref={account ? "/my-registrations/new" : "/login"}
+            scheduleParam={account ? "lich" : undefined}
+          />
         </div>
       </section>
 

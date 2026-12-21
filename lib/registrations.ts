@@ -69,6 +69,12 @@ export const mockRegistrations: DangKyTiemResponse[] = [
   registration(2027, "DA_XAC_NHAN", "2026-12-17T15:30:00", 58, 3, schedule101),
   registration(2025, "DA_TIEM", "2026-12-12T11:20:00", 22, 11, finishedSession),
   registration(2022, "DA_HUY", "2026-12-10T09:45:00", 44, 7, null),
+  registration(2019, "DA_TIEM", "2026-12-08T10:00:00", 15, 3, {
+    maLichTiem: 93,
+    thoiGianTiem: "2026-12-12T08:30:00",
+    diaDiem: "Phòng tiêm số 1 – Tầng 2",
+  }),
+  registration(2016, "DA_HUY", "2026-12-01T14:20:00", 15, 19, null),
 ].sort((a, b) => b.ngayDangKy.localeCompare(a.ngayDangKy));
 
 export function usableLotsFor(reg: DangKyTiemResponse, lots: KhoVacXinResponse[] = mockLots) {
@@ -165,18 +171,26 @@ export async function mockCompleteRegistration(
 
 let nextRegistrationId = 2043;
 
+/**
+ * Nhân viên đăng ký hộ gửi kèm maNguoiDung; khách tự đăng ký thì bỏ trống và backend lấy khách theo
+ * tài khoản đăng nhập (ở đây truyền selfCustomerId thay cho JWT).
+ */
 export async function mockCreateRegistration(
   request: DangKyTiemRequest,
   existing: DangKyTiemResponse[],
+  selfCustomerId?: number,
 ): Promise<ApiResult<DangKyTiemResponse>> {
   await wait(800);
   const p = "/api/v1/registrations";
-  if (!request.maNguoiDung) return fail(400, "Nhân viên đăng ký hộ phải chọn khách hàng (maNguoiDung)", p);
+  const customerId = selfCustomerId ?? request.maNguoiDung;
+  if (!customerId) return fail(400, "Nhân viên đăng ký hộ phải chọn khách hàng (maNguoiDung)", p);
   const duplicate = existing.find(
-    (r) => r.maNguoiDung === request.maNguoiDung && r.maVacXin === request.maVacXin && isActive(r),
+    (r) => r.maNguoiDung === customerId && r.maVacXin === request.maVacXin && isActive(r),
   );
   if (duplicate) return fail(409, "Khách hàng đã có đăng ký đang chờ tiêm vắc xin này", p);
   const schedule = request.maLichTiem ? mockSchedules.find((s) => s.maLichTiem === request.maLichTiem) : null;
+  if (schedule && schedule.thoiGianTiem.slice(0, 16) <= nowIsoDateTime())
+    return fail(409, "Lịch tiêm đã diễn ra, không thể đăng ký", p);
   if (schedule && (schedule.soChoConLai ?? 0) < request.soLuong)
     return fail(409, `Lịch tiêm chỉ còn ${schedule.soChoConLai ?? 0} chỗ`, p);
   return {
@@ -185,7 +199,7 @@ export async function mockCreateRegistration(
       nextRegistrationId++,
       "CHO_XAC_NHAN",
       `${nowIsoDateTime()}:00`,
-      request.maNguoiDung,
+      customerId,
       request.maVacXin,
       schedule ?? null,
       request.soLuong,

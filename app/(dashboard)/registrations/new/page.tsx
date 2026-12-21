@@ -18,7 +18,7 @@ export default function NewRegistrationPage() {
         backHref="/registrations"
         backLabel="Quay lại danh sách đăng ký"
       />
-      <RegistrationForm customers={mockPatients} vaccines={mockVaccines} existing={mockRegistrations} />
+      <RegistrationForm mode="staff" customers={mockPatients} vaccines={mockVaccines} existing={mockRegistrations} />
     </div>
   );
 }

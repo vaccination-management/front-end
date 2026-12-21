@@ -22,6 +22,16 @@ interface SiteHeaderProps {
 function AccountMenu({ account }: { account: NonNullable<SiteHeaderProps["account"]> }) {
   return (
     <div className="flex items-center gap-2">
+      {account.tenVaiTro === "NGUOI_DUNG" && (
+        <Link
+          href="/my-registrations"
+          title="Lịch hẹn tiêm của tôi"
+          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-teal-50 hover:text-teal-800"
+        >
+          <Icon name="calendar" className="size-4.5" />
+          <span className="hidden md:inline">Lịch hẹn</span>
+        </Link>
+      )}
       <Link
         href="/profile"
         className="flex items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 transition hover:bg-slate-50"
