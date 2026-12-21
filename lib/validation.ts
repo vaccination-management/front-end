@@ -21,6 +21,8 @@ export const LIMITS = {
   note: 500,
   description: 500,
   lotNumber: 50,
+  longText: 1000,
+  dose: 100,
   question: 2000,
 };
 
@@ -63,6 +65,16 @@ export const MESSAGES = {
   importPriceRequired: "Đơn giá nhập không được để trống",
   lotRequired: "Vui lòng chọn lô vắc xin cần xuất",
   exportExceedsStock: (remaining: number) => `Số lượng vắc xin trong lô không đủ (còn ${remaining})`,
+  recordDateRequired: "Ngày lập không được để trống",
+  recordDateNotFuture: "Ngày lập không được ở tương lai",
+  recordNoteMax: `Ghi chú tối đa ${LIMITS.longText} ký tự`,
+  shotTimeRequired: "Thời gian tiêm không được để trống",
+  shotTimeNotFuture: "Thời gian tiêm không được ở tương lai",
+  doseMax: `Liều lượng tối đa ${LIMITS.dose} ký tự`,
+  reactionMax: `Phản ứng sau tiêm tối đa ${LIMITS.longText} ký tự`,
+  nextDoseRequired: "Thời gian tiêm tiếp theo không được để trống",
+  nextDoseFuture: "Thời gian tiêm tiếp theo phải ở tương lai",
+  nextDoseAfterShot: "Thời gian tiêm tiếp theo phải sau thời gian tiêm",
   fullNameRequired: "Họ tên không được để trống",
   fullNameMax: `Họ tên tối đa ${LIMITS.fullName} ký tự`,
   birthDatePast: "Ngày sinh phải là ngày trong quá khứ",
@@ -176,6 +188,19 @@ export const rules = {
       const text = asText(value);
       return !text || text <= todayIsoDate() ? undefined : message;
     },
+  notFutureDateTime:
+    <T>(message: string): Rule<T> =>
+    (value) => {
+      const text = asText(value);
+      return !text || text <= nowIsoDateTime() ? undefined : message;
+    },
+  after:
+    <T>(field: keyof T, message: string): Rule<T> =>
+    (value, values) => {
+      const text = asText(value);
+      const other = asText(values[field]);
+      return !text || !other || text > other ? undefined : message;
+    },
   afterToday:
     <T>(message: string): Rule<T> =>
     (value) => {
@@ -247,6 +272,22 @@ export const fieldRules = {
   ],
   importPrice: <T>() => [rules.required<T>(MESSAGES.importPriceRequired)],
   lot: <T>() => [rules.required<T>(MESSAGES.lotRequired)],
+  recordDate: <T>() => [
+    rules.required<T>(MESSAGES.recordDateRequired),
+    rules.notFutureDate<T>(MESSAGES.recordDateNotFuture),
+  ],
+  recordNote: <T>() => [rules.maxLength<T>(LIMITS.longText, MESSAGES.recordNoteMax)],
+  shotTime: <T>() => [
+    rules.required<T>(MESSAGES.shotTimeRequired),
+    rules.notFutureDateTime<T>(MESSAGES.shotTimeNotFuture),
+  ],
+  dose: <T>() => [rules.maxLength<T>(LIMITS.dose, MESSAGES.doseMax)],
+  reaction: <T>() => [rules.maxLength<T>(LIMITS.longText, MESSAGES.reactionMax)],
+  nextDoseAfter: <T>(shotField: keyof T) => [rules.after<T>(shotField, MESSAGES.nextDoseAfterShot)],
+  prescriptionTime: <T>() => [
+    rules.required<T>(MESSAGES.nextDoseRequired),
+    rules.futureDateTime<T>(MESSAGES.nextDoseFuture),
+  ],
   exportQuantity: <T>(remaining: (values: T) => number | null) => [
     rules.required<T>(MESSAGES.stockQuantityRequired),
     rules.positiveInteger<T>(MESSAGES.exportQuantityPositive),

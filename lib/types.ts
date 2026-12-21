@@ -251,6 +251,26 @@ export interface PhieuNhapXuatKhoResponse {
   tenNhanVien: string | null;
 }
 
+export interface HoSoBenhAnRequest {
+  ngayLap: string;
+  ghiChu: string | null;
+}
+
+export interface LichSuTiemKeDonRequest {
+  maVacXin: number;
+  thoiGianTiem: string;
+  diaDiem: string | null;
+  lieuLuong: string | null;
+  phanUngSauTiem: string | null;
+  thoiGianTiemTiepTheo: string | null;
+}
+
+export interface KeDonVacXinRequest {
+  maVacXin: number;
+  thoiGianTiemTiepTheo: string;
+  lieuLuong: string | null;
+}
+
 export interface ApiErrorResponse {
   timestamp: string;
   status: number;
