@@ -6,6 +6,8 @@ import { AuthResult, primaryActionClass } from "@/components/auth/auth-result";
 import { Icon, type IconName } from "@/components/icon";
 import {
   CheckboxField,
+  compactFieldClass,
+  FieldRow,
   FormAlert,
   RadioGroupField,
   SubmitButton,
@@ -16,6 +18,7 @@ import { PasswordStrength } from "@/components/ui/password-strength";
 import { mockRegister } from "@/lib/mock-api";
 import type { GioiTinh, RegisterRequest } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
+import { useTodayIso } from "@/lib/use-today";
 import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
 
 interface RegisterFormValues {
@@ -100,6 +103,7 @@ export function RegisterForm() {
   const form = useForm<RegisterFormValues>({ initialValues, schema });
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
+  const yesterday = useTodayIso(-1);
   const [registeredUsername, setRegisteredUsername] = useState<string | null>(null);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -221,48 +225,57 @@ export function RegisterForm() {
             error={errors.hoTen}
           />
         </div>
-        <TextField
-          id={form.fieldId("ngaySinh")}
-          label="Ngày sinh"
-          type="date"
-          icon="calendar"
-          autoComplete="bday"
-          value={values.ngaySinh}
-          onChange={(e) => setField("ngaySinh", e.target.value)}
-          error={errors.ngaySinh}
-        />
-        <RadioGroupField
-          id={form.fieldId("gioiTinh")}
-          label="Giới tính"
-          options={genderOptions}
-          value={values.gioiTinh}
-          onChange={(value) => setField("gioiTinh", value)}
-          error={errors.gioiTinh}
-        />
-        <TextField
-          id={form.fieldId("soDienThoai")}
-          label="Số điện thoại"
-          type="tel"
-          digitsOnly
-          icon="phone"
-          autoComplete="tel"
-          placeholder="0901234567"
-          maxLength={10}
-          value={values.soDienThoai}
-          onChange={(e) => setField("soDienThoai", e.target.value)}
-          error={errors.soDienThoai}
-        />
-        <TextField
-          id={form.fieldId("diaChi")}
-          label="Địa chỉ"
-          icon="mapPin"
-          autoComplete="street-address"
-          placeholder="Số nhà, đường, phường/xã, tỉnh/thành"
-          maxLength={LIMITS.address}
-          value={values.diaChi}
-          onChange={(e) => setField("diaChi", e.target.value)}
-          error={errors.diaChi}
-        />
+        <FieldRow className="sm:col-span-2">
+          <div className={compactFieldClass}>
+            <TextField
+              id={form.fieldId("ngaySinh")}
+              label="Ngày sinh"
+              type="date"
+              icon="calendar"
+              autoComplete="bday"
+              max={yesterday}
+              value={values.ngaySinh}
+              onChange={(e) => setField("ngaySinh", e.target.value)}
+              error={errors.ngaySinh}
+            />
+          </div>
+          <div className={compactFieldClass}>
+            <TextField
+              id={form.fieldId("soDienThoai")}
+              label="Số điện thoại"
+              type="tel"
+              digitsOnly
+              icon="phone"
+              autoComplete="tel"
+              placeholder="0901234567"
+              maxLength={10}
+              value={values.soDienThoai}
+              onChange={(e) => setField("soDienThoai", e.target.value)}
+              error={errors.soDienThoai}
+            />
+          </div>
+          <RadioGroupField
+            id={form.fieldId("gioiTinh")}
+            label="Giới tính"
+            options={genderOptions}
+            value={values.gioiTinh}
+            onChange={(value) => setField("gioiTinh", value)}
+            error={errors.gioiTinh}
+          />
+        </FieldRow>
+        <div className="sm:col-span-2">
+          <TextField
+            id={form.fieldId("diaChi")}
+            label="Địa chỉ"
+            icon="mapPin"
+            autoComplete="street-address"
+            placeholder="Số nhà, đường, phường/xã, tỉnh/thành"
+            maxLength={LIMITS.address}
+            value={values.diaChi}
+            onChange={(e) => setField("diaChi", e.target.value)}
+            error={errors.diaChi}
+          />
+        </div>
       </FormSection>
 
       <CheckboxField

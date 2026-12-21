@@ -84,6 +84,27 @@ export default function HomePage() {
         />
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[
+          { icon: "users" as const, label: "Khách hàng", value: overview.soKhachHang },
+          { icon: "stethoscope" as const, label: "Nhân viên", value: overview.soNhanVien },
+          { icon: "vial" as const, label: "Loại vắc xin", value: overview.soVacXin },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm"
+          >
+            <div className="flex size-10 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+              <Icon name={item.icon} className="size-5" />
+            </div>
+            <div>
+              <p className="text-sm text-slate-500">{item.label}</p>
+              <p className="text-xl font-bold tabular-nums text-slate-900">{formatNumber(item.value)}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-3">
         <Card
           className="lg:col-span-2"
@@ -123,27 +144,6 @@ export default function HomePage() {
         >
           <EpidemicList epidemics={mockEpidemics} />
         </Card>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        {[
-          { icon: "users" as const, label: "Khách hàng", value: overview.soKhachHang },
-          { icon: "stethoscope" as const, label: "Nhân viên", value: overview.soNhanVien },
-          { icon: "vial" as const, label: "Loại vắc xin", value: overview.soVacXin },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm"
-          >
-            <div className="flex size-10 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-              <Icon name={item.icon} className="size-5" />
-            </div>
-            <div>
-              <p className="text-sm text-slate-500">{item.label}</p>
-              <p className="text-xl font-bold text-slate-900">{formatNumber(item.value)}</p>
-            </div>
-          </div>
-        ))}
       </div>
     </div>
   );

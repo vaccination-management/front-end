@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { Icon } from "@/components/icon";
-import { siteConfig } from "@/lib/site";
+import { getInitials, ROLE_LABELS } from "@/lib/format";
+import type { TaiKhoanChiTietResponse } from "@/lib/types";
 
 const links = [
   { label: "Quy trình", href: "/#quy-trinh" },
@@ -14,24 +15,43 @@ const links = [
   { label: "Hỏi đáp", href: "/#hoi-dap" },
 ];
 
-export function SiteHeader() {
+interface SiteHeaderProps {
+  account?: Pick<TaiKhoanChiTietResponse, "tenDangNhap" | "hoTen" | "tenVaiTro"> | null;
+}
+
+function AccountMenu({ account }: { account: NonNullable<SiteHeaderProps["account"]> }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Link
+        href="/profile"
+        className="flex items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 transition hover:bg-slate-50"
+        title="Hồ sơ cá nhân"
+      >
+        <span className="flex size-9 items-center justify-center rounded-full bg-teal-700 text-sm font-semibold text-white">
+          {getInitials(account.hoTen, account.tenDangNhap)}
+        </span>
+        <span className="hidden leading-tight sm:block">
+          <span className="block text-sm font-semibold text-slate-900">{account.hoTen ?? account.tenDangNhap}</span>
+          <span className="block text-xs text-slate-500">{ROLE_LABELS[account.tenVaiTro]}</span>
+        </span>
+      </Link>
+      <Link
+        href="/login"
+        aria-label="Đăng xuất"
+        title="Đăng xuất"
+        className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+      >
+        <Icon name="logOut" className="size-4.5" />
+      </Link>
+    </div>
+  );
+}
+
+export function SiteHeader({ account = null }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur">
-      <div className="hidden bg-teal-800 text-xs text-teal-50 sm:block">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 sm:px-6 lg:px-8">
-          <span className="inline-flex items-center gap-1.5">
-            <Icon name="clock" className="size-3.5" />
-            {siteConfig.workingHours}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Icon name="phone" className="size-3.5" />
-            Hotline: <strong className="font-semibold text-white">{siteConfig.hotline}</strong>
-          </span>
-        </div>
-      </div>
-
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/" aria-label="Trang chủ">
           <BrandLogo />
@@ -50,18 +70,24 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/login"
-            className="hidden h-10 items-center rounded-lg px-4 text-sm font-semibold text-teal-800 transition hover:bg-teal-50 sm:inline-flex"
-          >
-            Đăng nhập
-          </Link>
-          <Link
-            href="/register"
-            className="hidden h-10 items-center rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 sm:inline-flex"
-          >
-            Đăng ký tài khoản
-          </Link>
+          {account ? (
+            <AccountMenu account={account} />
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="hidden h-10 items-center rounded-lg px-4 text-sm font-semibold text-teal-800 transition hover:bg-teal-50 sm:inline-flex"
+              >
+                Đăng nhập
+              </Link>
+              <Link
+                href="/register"
+                className="hidden h-10 items-center rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 sm:inline-flex"
+              >
+                Đăng ký tài khoản
+              </Link>
+            </>
+          )}
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -88,6 +114,7 @@ export function SiteHeader() {
               </Link>
             ))}
           </nav>
+          {!account && (
           <div className="mt-3 grid grid-cols-2 gap-2 sm:hidden">
             <Link
               href="/login"
@@ -102,6 +129,7 @@ export function SiteHeader() {
               Đăng ký
             </Link>
           </div>
+          )}
         </div>
       )}
     </header>

@@ -81,7 +81,22 @@ interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id
   labelAction?: ReactNode;
   trailing?: ReactNode;
   digitsOnly?: boolean;
+  fieldWidth?: FieldWidth;
 }
+
+export type FieldWidth = "sm" | "md" | "full";
+
+export function FieldRow({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`flex flex-wrap items-start gap-x-6 gap-y-4 ${className}`}>{children}</div>;
+}
+
+export const compactFieldClass = "w-full sm:w-52";
+
+const FIELD_WIDTHS: Record<FieldWidth, string> = {
+  sm: "w-full max-w-52",
+  md: "w-full max-w-80",
+  full: "w-full",
+};
 
 const NON_DIGIT = /\D/g;
 
@@ -100,11 +115,13 @@ export function TextField({
   trailing,
   required,
   digitsOnly = false,
+  fieldWidth,
   className = "",
   onChange,
   ...inputProps
 }: TextFieldProps) {
   const numeric = digitsOnly || isNumericInput(inputProps.type, inputProps.inputMode);
+  const width = fieldWidth ?? (digitsOnly || inputProps.type === "date" ? "sm" : "full");
   const handleChange: ChangeEventHandler<HTMLInputElement> | undefined =
     digitsOnly && onChange
       ? (event) => {
@@ -115,7 +132,7 @@ export function TextField({
       : onChange;
   return (
     <FieldShell id={id} label={label} required={required} error={error} hint={hint} labelAction={labelAction}>
-      <div className="relative">
+      <div className={`relative ${FIELD_WIDTHS[width]}`}>
         {icon && (
           <Icon
             name={icon}
@@ -287,20 +304,35 @@ export function FormAlert({ message }: { message: string | null }) {
   );
 }
 
+export function FormSuccess({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <div
+      role="status"
+      className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+    >
+      <Icon name="checkCircle" className="mt-0.5 size-4 shrink-0" />
+      <span>{message}</span>
+    </div>
+  );
+}
+
 export function SubmitButton({
   loading,
   loadingText,
+  fullWidth = true,
   children,
 }: {
   loading: boolean;
   loadingText: string;
+  fullWidth?: boolean;
   children: ReactNode;
 }) {
   return (
     <button
       type="submit"
       disabled={loading}
-      className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-teal-700 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 focus:outline-none focus:ring-4 focus:ring-teal-200 disabled:cursor-not-allowed disabled:opacity-70"
+      className={`flex h-11 items-center justify-center gap-2 rounded-lg bg-teal-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 focus:outline-none focus:ring-4 focus:ring-teal-200 disabled:cursor-not-allowed disabled:opacity-70 ${fullWidth ? "w-full" : ""}`}
     >
       {loading ? (
         <>
@@ -313,6 +345,9 @@ export function SubmitButton({
     </button>
   );
 }
+
+export const secondaryButtonClass =
+  "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function PasswordToggle({ visible, onToggle }: { visible: boolean; onToggle: () => void }) {
   return (

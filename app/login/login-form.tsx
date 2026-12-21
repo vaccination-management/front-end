@@ -33,7 +33,9 @@ export function LoginForm() {
       setSubmitting(false);
       return;
     }
-    router.push("/dashboard");
+    const username = values.tenDangNhap.trim().toLowerCase();
+    const isStaff = username === "admin" || username.startsWith("nv.");
+    router.push(isStaff ? "/dashboard" : "/profile");
   }
 
   return (

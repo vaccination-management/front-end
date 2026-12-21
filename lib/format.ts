@@ -1,4 +1,22 @@
-import type { TrangThaiDangKy, VaiTro } from "./types";
+import type { GioiTinh, TrangThaiDangKy, TrangThaiTaiKhoan, VaiTro } from "./types";
+
+export const GENDER_LABELS: Record<GioiTinh, string> = {
+  NAM: "Nam",
+  NU: "Nữ",
+  KHAC: "Khác",
+};
+
+export const ACCOUNT_STATUS: Record<TrangThaiTaiKhoan, { label: string; className: string }> = {
+  HOAT_DONG: { label: "Đang hoạt động", className: "bg-emerald-50 text-emerald-700 ring-emerald-600/20" },
+  BI_KHOA: { label: "Đã bị khóa", className: "bg-rose-50 text-rose-700 ring-rose-600/20" },
+};
+
+export function getInitials(name: string | null | undefined, fallback = "?"): string {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return fallback.slice(0, 2).toUpperCase();
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[words.length - 2][0] + words[words.length - 1][0]).toUpperCase();
+}
 
 const numberFormatter = new Intl.NumberFormat("vi-VN");
 

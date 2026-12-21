@@ -1,5 +1,9 @@
 import type {
   ApiErrorResponse,
+  ChangePasswordRequest,
+  NguoiDungRequest,
+  NguoiDungResponse,
+  TaiKhoanChiTietResponse,
   ForgotPasswordRequest,
   MessageResponse,
   RegisterRequest,
@@ -69,4 +73,40 @@ export async function mockResetPassword(request: ResetPasswordRequest): Promise<
     };
   }
   return { ok: true, data: { message: "Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới." } };
+}
+
+function badRequest(message: string, path: string): ApiResult<never> {
+  return {
+    ok: false,
+    error: { timestamp: new Date().toISOString(), status: 400, error: "Bad Request", message, path },
+  };
+}
+
+export async function mockUpdateMyProfile(
+  account: TaiKhoanChiTietResponse,
+  request: NguoiDungRequest,
+): Promise<ApiResult<NguoiDungResponse>> {
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  return {
+    ok: true,
+    data: {
+      maNguoiDung: account.maNguoiDung ?? 0,
+      maTaiKhoan: account.maTaiKhoan,
+      tenDangNhap: account.tenDangNhap,
+      email: account.email,
+      ...request,
+    },
+  };
+}
+
+export const MOCK_CURRENT_PASSWORD = "123456";
+
+export async function mockChangePassword(request: ChangePasswordRequest): Promise<ApiResult<MessageResponse>> {
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  const path = "/api/v1/auth/change-password";
+  if (request.matKhauHienTai !== MOCK_CURRENT_PASSWORD) return badRequest("Mật khẩu hiện tại không đúng", path);
+  if (request.matKhauMoi === request.matKhauHienTai)
+    return badRequest("Mật khẩu mới phải khác mật khẩu hiện tại", path);
+  if (request.matKhauMoi !== request.xacNhanMatKhauMoi) return badRequest("Mật khẩu xác nhận không khớp", path);
+  return { ok: true, data: { message: "Đổi mật khẩu thành công. Vui lòng đăng nhập lại trên các thiết bị khác." } };
 }

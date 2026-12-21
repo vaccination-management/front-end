@@ -5,18 +5,19 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { Icon } from "@/components/icon";
-import { ROLE_LABELS } from "@/lib/format";
+import { getInitials, ROLE_LABELS } from "@/lib/format";
 import { siteConfig } from "@/lib/site";
-import type { TaiKhoanResponse } from "@/lib/types";
+import type { TaiKhoanChiTietResponse } from "@/lib/types";
 import { getNavGroupsForRole, type NavGroup } from "./nav-items";
 
 interface DashboardShellProps {
-  account: TaiKhoanResponse;
+  account: Pick<TaiKhoanChiTietResponse, "tenDangNhap" | "hoTen" | "tenVaiTro">;
   children: ReactNode;
 }
 
 function isActive(pathname: string | null, href: string) {
   if (!pathname) return false;
+  if (href === "/dashboard") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -92,7 +93,7 @@ export function DashboardShell({ account, children }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const groups = getNavGroupsForRole(account.tenVaiTro);
   const closeSidebar = () => setSidebarOpen(false);
-  const initials = account.tenDangNhap.slice(0, 2).toUpperCase();
+  const initials = getInitials(account.hoTen, account.tenDangNhap);
 
   return (
     <div className="flex min-h-screen flex-1">
@@ -180,13 +181,21 @@ export function DashboardShell({ account, children }: DashboardShellProps) {
             </button>
 
             <div className="flex items-center gap-3 border-l border-slate-200 pl-3 sm:pl-4">
-              <div className="flex size-9 items-center justify-center rounded-full bg-teal-700 text-sm font-semibold text-white">
-                {initials}
-              </div>
-              <div className="hidden leading-tight sm:block">
-                <p className="text-sm font-semibold text-slate-900">{account.tenDangNhap}</p>
-                <p className="text-xs text-slate-500">{ROLE_LABELS[account.tenVaiTro]}</p>
-              </div>
+              <Link
+                href="/dashboard/profile"
+                title="Hồ sơ cá nhân"
+                className="flex items-center gap-3 rounded-lg py-1 pl-1 pr-2 transition hover:bg-slate-50"
+              >
+                <span className="flex size-9 items-center justify-center rounded-full bg-teal-700 text-sm font-semibold text-white">
+                  {initials}
+                </span>
+                <span className="hidden leading-tight sm:block">
+                  <span className="block text-sm font-semibold text-slate-900">
+                    {account.hoTen ?? account.tenDangNhap}
+                  </span>
+                  <span className="block text-xs text-slate-500">{ROLE_LABELS[account.tenVaiTro]}</span>
+                </span>
+              </Link>
               <button
                 type="button"
                 onClick={() => router.push("/login")}

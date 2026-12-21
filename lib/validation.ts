@@ -14,6 +14,7 @@ export const LIMITS = {
   passwordMax: 100,
   fullName: 100,
   address: 255,
+  guardian: 100,
   question: 2000,
 };
 
@@ -27,6 +28,9 @@ export const MESSAGES = {
   passwordLength: (label = "Mật khẩu") => `${label} từ ${LIMITS.passwordMin} đến ${LIMITS.passwordMax} ký tự`,
   passwordConfirmRequired: (label = "mật khẩu") => `Xác nhận ${label} không được để trống`,
   passwordMismatch: "Mật khẩu xác nhận không khớp",
+  currentPasswordRequired: "Mật khẩu hiện tại không được để trống",
+  passwordSameAsCurrent: "Mật khẩu mới phải khác mật khẩu hiện tại",
+  guardianMax: `Người giám hộ tối đa ${LIMITS.guardian} ký tự`,
   fullNameRequired: "Họ tên không được để trống",
   fullNameMax: `Họ tên tối đa ${LIMITS.fullName} ký tự`,
   birthDatePast: "Ngày sinh phải là ngày trong quá khứ",
@@ -41,11 +45,16 @@ function asText(value: unknown): string {
   return typeof value === "string" ? value : value == null ? "" : String(value);
 }
 
+export function isoDateFromToday(offsetDays = 0): string {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 export function todayIsoDate(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
+  return isoDateFromToday(0);
 }
 
 export const rules = {
@@ -83,6 +92,10 @@ export const rules = {
     <T>(field: keyof T, message: string): Rule<T> =>
     (value, values) =>
       !asText(value) || value === values[field] ? undefined : message,
+  differs:
+    <T>(field: keyof T, message: string): Rule<T> =>
+    (value, values) =>
+      !asText(value) || value !== values[field] ? undefined : message,
 };
 
 export const fieldRules = {
@@ -112,6 +125,12 @@ export const fieldRules = {
   birthDate: <T>() => [rules.pastDate<T>(MESSAGES.birthDatePast)],
   phone: <T>() => [rules.pattern<T>(PATTERNS.phone, MESSAGES.phoneFormat)],
   address: <T>() => [rules.maxLength<T>(LIMITS.address, MESSAGES.addressMax)],
+  guardian: <T>() => [rules.maxLength<T>(LIMITS.guardian, MESSAGES.guardianMax)],
+  currentPassword: <T>() => [rules.required<T>(MESSAGES.currentPasswordRequired)],
+  newPassword: <T>(currentField: keyof T) => [
+    ...fieldRules.password<T>("Mật khẩu mới"),
+    rules.differs<T>(currentField, MESSAGES.passwordSameAsCurrent),
+  ],
   question: <T>() => [
     rules.required<T>(MESSAGES.questionRequired),
     rules.maxLength<T>(LIMITS.question, MESSAGES.questionMax),

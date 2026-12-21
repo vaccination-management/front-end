@@ -65,6 +65,90 @@ export interface AuthResponse {
   taiKhoan: TaiKhoanResponse;
 }
 
+export interface TaiKhoanChiTietResponse extends TaiKhoanResponse {
+  maNguoiDung: number | null;
+  maNhanVien: number | null;
+  hoTen: string | null;
+  ngaySinh: string | null;
+  gioiTinh: GioiTinh | null;
+  diaChi: string | null;
+  soDienThoai: string | null;
+  nguoiGiamHo: string | null;
+  cmnd: string | null;
+}
+
+export interface NguoiDungRequest {
+  hoTen: string;
+  ngaySinh: string | null;
+  gioiTinh: GioiTinh | null;
+  diaChi: string | null;
+  soDienThoai: string | null;
+  nguoiGiamHo: string | null;
+}
+
+export interface NguoiDungResponse {
+  maNguoiDung: number;
+  maTaiKhoan: number | null;
+  tenDangNhap: string | null;
+  email: string | null;
+  hoTen: string;
+  ngaySinh: string | null;
+  gioiTinh: GioiTinh | null;
+  diaChi: string | null;
+  soDienThoai: string | null;
+  nguoiGiamHo: string | null;
+}
+
+export interface ChangePasswordRequest {
+  matKhauHienTai: string;
+  matKhauMoi: string;
+  xacNhanMatKhauMoi: string;
+}
+
+export type LoaiBanGhi = "TIEM" | "KE_DON";
+
+export interface HoSoBenhAnResponse {
+  maHoSo: number;
+  maNguoiDung: number;
+  tenNguoiDung: string;
+  ngaySinh: string | null;
+  gioiTinh: GioiTinh | null;
+  soDienThoai: string | null;
+  nguoiGiamHo: string | null;
+  maNhanVien: number | null;
+  tenNhanVien: string | null;
+  ngayLap: string;
+  ghiChu: string | null;
+}
+
+export interface LichSuTiemKeDonResponse {
+  maChiTiet: number;
+  maHoSo: number;
+  maNhanVien: number | null;
+  tenNhanVien: string | null;
+  maVacXin: number;
+  tenVacXin: string;
+  maLoKho: number | null;
+  soLo: string | null;
+  loaiBanGhi: LoaiBanGhi;
+  thoiGianTiem: string;
+  diaDiem: string | null;
+  lieuLuong: string | null;
+  phanUngSauTiem: string | null;
+  thoiGianTiemTiepTheo: string | null;
+}
+
+export interface MuiTiemDuKienResponse {
+  maVacXin: number;
+  tenVacXin: string;
+  phongTriBenh: string | null;
+  giaBan: number | null;
+  thoiGianTiemDuKien: string;
+  quaHan: boolean;
+  maChiTiet: number;
+  loaiBanGhi: LoaiBanGhi;
+}
+
 export interface ApiErrorResponse {
   timestamp: string;
   status: number;
