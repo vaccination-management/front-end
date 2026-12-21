@@ -1,5 +1,10 @@
 import type {
   CauHoiThuongGapResponse,
+  DangKyTheoLichResponse,
+  KhoVacXinResponse,
+  NhanVienResponse,
+  PhieuNhapXuatKhoResponse,
+  VaiTroResponse,
   HoSoBenhAnResponse,
   LichSuTiemKeDonResponse,
   MuiTiemDuKienResponse,
@@ -65,7 +70,7 @@ export const mockUpcomingSchedules: LichTiemChungResponse[] = [
     soChoDaDangKy: 52,
     soChoConLai: 8,
     maNhanVien: 2,
-    tenNhanVien: "BS. Trần Thị Lan",
+    tenNhanVien: "Trần Thị Lan",
     ghiChu: null,
   },
   {
@@ -82,7 +87,7 @@ export const mockUpcomingSchedules: LichTiemChungResponse[] = [
     soChoDaDangKy: 30,
     soChoConLai: 0,
     maNhanVien: 5,
-    tenNhanVien: "BS. Nguyễn Văn Minh",
+    tenNhanVien: "Nguyễn Văn Minh",
     ghiChu: null,
   },
   {
@@ -99,7 +104,7 @@ export const mockUpcomingSchedules: LichTiemChungResponse[] = [
     soChoDaDangKy: 21,
     soChoConLai: 19,
     maNhanVien: 2,
-    tenNhanVien: "BS. Trần Thị Lan",
+    tenNhanVien: "Trần Thị Lan",
     ghiChu: null,
   },
   {
@@ -116,7 +121,7 @@ export const mockUpcomingSchedules: LichTiemChungResponse[] = [
     soChoDaDangKy: 37,
     soChoConLai: 63,
     maNhanVien: 8,
-    tenNhanVien: "ĐD. Lê Thị Hoa",
+    tenNhanVien: "Võ Thị Hồng",
     ghiChu: "Mang theo sổ tiêm chủng",
   },
 ];
@@ -350,7 +355,7 @@ export const mockMedicalRecord: HoSoBenhAnResponse = {
   soDienThoai: "0901234567",
   nguoiGiamHo: null,
   maNhanVien: 2,
-  tenNhanVien: "BS. Trần Thị Lan",
+  tenNhanVien: "Trần Thị Lan",
   ngayLap: "2025-03-02",
   ghiChu: "Không có tiền sử dị ứng thuốc",
 };
@@ -360,7 +365,7 @@ export const mockVaccinationHistory: LichSuTiemKeDonResponse[] = [
     maChiTiet: 51,
     maHoSo: 8,
     maNhanVien: 2,
-    tenNhanVien: "BS. Trần Thị Lan",
+    tenNhanVien: "Trần Thị Lan",
     maVacXin: 3,
     tenVacXin: "Vaxigrip Tetra",
     maLoKho: 12,
@@ -376,7 +381,7 @@ export const mockVaccinationHistory: LichSuTiemKeDonResponse[] = [
     maChiTiet: 44,
     maHoSo: 8,
     maNhanVien: 5,
-    tenNhanVien: "BS. Nguyễn Văn Minh",
+    tenNhanVien: "Nguyễn Văn Minh",
     maVacXin: 11,
     tenVacXin: "Gardasil 9",
     maLoKho: 9,
@@ -392,7 +397,7 @@ export const mockVaccinationHistory: LichSuTiemKeDonResponse[] = [
     maChiTiet: 30,
     maHoSo: 8,
     maNhanVien: 5,
-    tenNhanVien: "BS. Nguyễn Văn Minh",
+    tenNhanVien: "Nguyễn Văn Minh",
     maVacXin: 11,
     tenVacXin: "Gardasil 9",
     maLoKho: 7,
@@ -437,4 +442,148 @@ export const mockNextDoses: MuiTiemDuKienResponse[] = [
     maChiTiet: 51,
     loaiBanGhi: "TIEM",
   },
+];
+
+export const mockRoles: VaiTroResponse[] = [
+  { maVaiTro: 1, tenVaiTro: "ADMIN", moTa: "Quản trị toàn bộ hệ thống" },
+  { maVaiTro: 2, tenVaiTro: "NV_Y_TE", moTa: "Khám sàng lọc, tiêm chủng, hồ sơ bệnh án" },
+  { maVaiTro: 3, tenVaiTro: "NV_KHO", moTa: "Quản lý kho, nhập xuất vắc xin" },
+  { maVaiTro: 4, tenVaiTro: "NV_TAI_CHINH", moTa: "Thu ngân, giao dịch và báo cáo tài chính" },
+  { maVaiTro: 5, tenVaiTro: "NV_HO_TRO", moTa: "Hỗ trợ khách hàng, tư vấn, xác nhận đăng ký" },
+  { maVaiTro: 6, tenVaiTro: "NGUOI_DUNG", moTa: "Khách hàng" },
+];
+
+function employee(
+  maNhanVien: number,
+  tenDangNhap: string,
+  maVaiTro: number,
+  hoTen: string,
+  cmnd: string,
+  diaChi: string,
+  trangThai: "HOAT_DONG" | "BI_KHOA" = "HOAT_DONG",
+): NhanVienResponse {
+  const role = mockRoles.find((r) => r.maVaiTro === maVaiTro)!;
+  return {
+    maNhanVien,
+    maTaiKhoan: maNhanVien + 100,
+    tenDangNhap,
+    email: `${tenDangNhap}@tiemchung.local`,
+    maVaiTro,
+    tenVaiTro: role.tenVaiTro,
+    trangThai,
+    hoTen,
+    cmnd,
+    diaChi,
+    moTa: null,
+  };
+}
+
+export const mockEmployees: NhanVienResponse[] = [
+  employee(8, "nv.hong", 2, "Võ Thị Hồng", "079195008123", "Quận 3, TP. Hồ Chí Minh"),
+  employee(6, "nv.hoa", 5, "Lê Thị Hoa", "079198006456", "Quận 10, TP. Hồ Chí Minh"),
+  employee(5, "nv.vminh", 2, "Nguyễn Văn Minh", "079088005789", "TP. Thủ Đức, TP. Hồ Chí Minh"),
+  employee(4, "nv.tuan", 4, "Đỗ Anh Tuấn", "079092004321", "Quận 7, TP. Hồ Chí Minh"),
+  employee(3, "nv.minh", 3, "Phạm Văn Minh", "079090003654", "Quận Bình Thạnh, TP. Hồ Chí Minh", "BI_KHOA"),
+  employee(2, "nv.lan", 2, "Trần Thị Lan", "079185002987", "Quận 1, TP. Hồ Chí Minh"),
+  employee(1, "admin", 1, "Trần Quốc Huy", "079090001234", "TP. Hồ Chí Minh"),
+];
+
+export const mockSchedules: LichTiemChungResponse[] = [
+  ...mockUpcomingSchedules,
+  {
+    maLichTiem: 105,
+    thoiGianTiem: "2026-12-26T08:00:00",
+    diaDiem: "Phòng tiêm số 2 – Tầng 2",
+    maVacXin: 23,
+    tenVacXin: "MMR II",
+    loaiVacXin: "Vắc xin sống giảm độc lực",
+    phongTriBenh: "Sởi, quai bị, rubella",
+    giaBan: 445_000,
+    doTuoiKhuyenNghi: "Từ 12 tháng tuổi",
+    soLuongDuKien: 50,
+    soChoDaDangKy: 0,
+    soChoConLai: 50,
+    maNhanVien: 5,
+    tenNhanVien: "Nguyễn Văn Minh",
+    ghiChu: null,
+  },
+  {
+    maLichTiem: 106,
+    thoiGianTiem: "2026-12-29T14:00:00",
+    diaDiem: "Phòng tiêm số 1 – Tầng 2",
+    maVacXin: 3,
+    tenVacXin: "Vaxigrip Tetra",
+    loaiVacXin: "Vắc xin bất hoạt",
+    phongTriBenh: "Cúm mùa",
+    giaBan: 356_000,
+    doTuoiKhuyenNghi: "Từ 6 tháng tuổi",
+    soLuongDuKien: 60,
+    soChoDaDangKy: 12,
+    soChoConLai: 48,
+    maNhanVien: null,
+    tenNhanVien: null,
+    ghiChu: "Ưu tiên người cao tuổi",
+  },
+];
+
+export const mockScheduleRegistrations: Record<number, DangKyTheoLichResponse[]> = {
+  101: [
+    { maDangKy: 2041, maNguoiDung: 15, hoTen: "Nguyễn Văn An", ngaySinh: "1995-08-14", gioiTinh: "NAM", soDienThoai: "0901234567", email: "an.nguyen@email.local", nguoiGiamHo: null, ngayDangKy: "2026-12-21T07:42:00", soLuong: 1, trangThai: "CHO_XAC_NHAN" },
+    { maDangKy: 2030, maNguoiDung: 61, hoTen: "Hoàng Gia Bảo", ngaySinh: "2021-03-02", gioiTinh: "NAM", soDienThoai: "0938112233", email: null, nguoiGiamHo: "Hoàng Văn Phúc (bố)", ngayDangKy: "2026-12-18T10:05:00", soLuong: 1, trangThai: "DA_XAC_NHAN" },
+    { maDangKy: 2027, maNguoiDung: 58, hoTen: "Trịnh Thu Hà", ngaySinh: "1960-11-20", gioiTinh: "NU", soDienThoai: "0909556677", email: "ha.trinh@email.local", nguoiGiamHo: null, ngayDangKy: "2026-12-17T15:30:00", soLuong: 1, trangThai: "DA_XAC_NHAN" },
+    { maDangKy: 2019, maNguoiDung: 47, hoTen: "Đặng Minh Quân", ngaySinh: "1988-06-09", gioiTinh: "NAM", soDienThoai: "0977001122", email: null, nguoiGiamHo: null, ngayDangKy: "2026-12-15T09:12:00", soLuong: 1, trangThai: "DA_HUY" },
+  ],
+  102: [
+    { maDangKy: 2035, maNguoiDung: 44, hoTen: "Lê Hoàng Yến", ngaySinh: "2025-09-30", gioiTinh: "NU", soDienThoai: "0987300118", email: null, nguoiGiamHo: "Lê Văn Tâm (bố)", ngayDangKy: "2026-12-20T10:21:00", soLuong: 1, trangThai: "CHO_XAC_NHAN" },
+  ],
+  103: [
+    { maDangKy: 2040, maNguoiDung: 22, hoTen: "Phạm Thị Bích Ngọc", ngaySinh: "2001-04-12", gioiTinh: "NU", soDienThoai: "0912556210", email: "ngoc.pham@email.local", nguoiGiamHo: null, ngayDangKy: "2026-12-21T07:15:00", soLuong: 1, trangThai: "CHO_XAC_NHAN" },
+  ],
+  104: [
+    { maDangKy: 2038, maNguoiDung: 31, hoTen: "Trần Minh Khang", ngaySinh: "1999-01-25", gioiTinh: "NAM", soDienThoai: "0938771042", email: null, nguoiGiamHo: null, ngayDangKy: "2026-12-20T16:05:00", soLuong: 2, trangThai: "DA_XAC_NHAN" },
+  ],
+};
+
+function lot(
+  maLoKho: number,
+  maVacXin: number,
+  soLo: string,
+  ngayNhan: string,
+  hanSuDung: string,
+  soLuongTon: number,
+): KhoVacXinResponse {
+  const v = mockVaccines.find((x) => x.maVacXin === maVacXin)!;
+  const tinhTrang = hanSuDung < "2026-12-21" ? "HET_HAN" : soLuongTon > 0 ? "CON_HANG" : "HET_HANG";
+  return {
+    maLoKho,
+    maVacXin,
+    tenVacXin: v.tenVacXin,
+    loaiVacXin: v.loaiVacXin,
+    nuocSanXuat: v.nuocSanXuat,
+    doTuoiTiemChung: v.doTuoiTiemChung,
+    soLo,
+    ngayNhan,
+    hanSuDung,
+    soLuongTon,
+    tinhTrang,
+  };
+}
+
+export const mockLots: KhoVacXinResponse[] = [
+  lot(12, 3, "VT2611A", "2026-11-05", "2027-10-31", 220),
+  lot(13, 3, "VT2612B", "2026-12-10", "2027-11-30", 100),
+  lot(14, 7, "HX2609", "2026-09-12", "2027-03-15", 85),
+  lot(9, 11, "GD9-2604", "2026-04-20", "2027-01-05", 6),
+  lot(15, 11, "GD9-2611", "2026-11-18", "2027-12-31", 58),
+  lot(16, 15, "QD2610", "2026-10-02", "2027-04-01", 140),
+  lot(8, 19, "PV13-2603", "2026-03-11", "2027-02-28", 0),
+  lot(5, 19, "PV13-2507", "2025-07-01", "2026-12-01", 12),
+  lot(17, 23, "MMR2612", "2026-12-21", "2027-09-30", 210),
+];
+
+export const mockReceipts: PhieuNhapXuatKhoResponse[] = [
+  { maPhieuKho: 318, loaiPhieu: "NHAP", ngayThucHien: "2026-12-21T08:10:00", soLuong: 210, donGiaNhap: 320_000, thanhTien: 67_200_000, maLoKho: 17, soLo: "MMR2612", maVacXin: 23, tenVacXin: "MMR II", soLuongTonHienTai: 210, maNhanVien: 3, tenNhanVien: "Phạm Văn Minh" },
+  { maPhieuKho: 317, loaiPhieu: "XUAT", ngayThucHien: "2026-12-21T07:55:00", soLuong: 20, donGiaNhap: null, thanhTien: null, maLoKho: 12, soLo: "VT2611A", maVacXin: 3, tenVacXin: "Vaxigrip Tetra", soLuongTonHienTai: 220, maNhanVien: 3, tenNhanVien: "Phạm Văn Minh" },
+  { maPhieuKho: 316, loaiPhieu: "XUAT", ngayThucHien: "2026-12-21T07:30:00", soLuong: 2, donGiaNhap: null, thanhTien: null, maLoKho: 16, soLo: "QD2610", maVacXin: 15, tenVacXin: "Qdenga", soLuongTonHienTai: 140, maNhanVien: 2, tenNhanVien: "Trần Thị Lan" },
+  { maPhieuKho: 311, loaiPhieu: "NHAP", ngayThucHien: "2026-12-10T09:00:00", soLuong: 100, donGiaNhap: 250_000, thanhTien: 25_000_000, maLoKho: 13, soLo: "VT2612B", maVacXin: 3, tenVacXin: "Vaxigrip Tetra", soLuongTonHienTai: 100, maNhanVien: 3, tenNhanVien: "Phạm Văn Minh" },
 ];

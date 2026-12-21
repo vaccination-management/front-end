@@ -1,23 +1,36 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { isoDateFromToday } from "./validation";
+import { isoDateFromToday, nextHourIsoDateTime, nowIsoDateTime } from "./validation";
 
-export function useTodayIso(offsetDays = 0): string | undefined {
-  const [value, setValue] = useState<string>();
+export function useClientValue<T>(compute: () => T): T | undefined {
+  const computeRef = useRef(compute);
+  const [value, setValue] = useState<T>();
   useEffect(() => {
-    const timer = setTimeout(() => setValue(isoDateFromToday(offsetDays)), 0);
+    const timer = setTimeout(() => setValue(computeRef.current()), 0);
     return () => clearTimeout(timer);
-  }, [offsetDays]);
+  }, []);
   return value;
 }
 
-export function useDefaultToday(currentValue: string, apply: (today: string) => void) {
-  const today = useTodayIso();
+export function useTodayIso(offsetDays = 0): string | undefined {
+  return useClientValue(() => isoDateFromToday(offsetDays));
+}
+
+export function useNowIsoDateTime(): string | undefined {
+  return useClientValue(nowIsoDateTime);
+}
+
+export function useDefaultToday(
+  currentValue: string,
+  apply: (value: string) => void,
+  kind: "date" | "datetime" = "date",
+) {
+  const defaultValue = useClientValue(() => (kind === "date" ? isoDateFromToday(0) : nextHourIsoDateTime()));
   const applied = useRef(false);
   useEffect(() => {
-    if (!today || applied.current) return;
+    if (!defaultValue || applied.current) return;
     applied.current = true;
-    if (!currentValue) apply(today);
-  }, [today, currentValue, apply]);
+    if (!currentValue) apply(defaultValue);
+  }, [defaultValue, currentValue, apply]);
 }

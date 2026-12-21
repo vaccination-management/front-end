@@ -1,6 +1,8 @@
 import type {
   ApiErrorResponse,
   ChangePasswordRequest,
+  LichTiemChungRequest,
+  LichTiemChungResponse,
   NguoiDungRequest,
   NguoiDungResponse,
   TaiKhoanChiTietResponse,
@@ -10,6 +12,7 @@ import type {
   ResetPasswordRequest,
   TaiKhoanResponse,
 } from "./types";
+import { mockEmployees, mockSchedules, mockVaccines } from "./mock-data";
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiErrorResponse };
 
@@ -109,4 +112,66 @@ export async function mockChangePassword(request: ChangePasswordRequest): Promis
     return badRequest("Mật khẩu mới phải khác mật khẩu hiện tại", path);
   if (request.matKhauMoi !== request.xacNhanMatKhauMoi) return badRequest("Mật khẩu xác nhận không khớp", path);
   return { ok: true, data: { message: "Đổi mật khẩu thành công. Vui lòng đăng nhập lại trên các thiết bị khác." } };
+}
+
+
+export async function mockSaveSchedule(
+  request: LichTiemChungRequest,
+  existing: LichTiemChungResponse | null,
+): Promise<ApiResult<LichTiemChungResponse>> {
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  const path = existing ? `/api/v1/vaccination-schedules/${existing.maLichTiem}` : "/api/v1/vaccination-schedules";
+  const time = request.thoiGianTiem.slice(0, 16);
+  const duplicate = mockSchedules.find(
+    (s) =>
+      s.maLichTiem !== existing?.maLichTiem &&
+      s.maVacXin === request.maVacXin &&
+      s.diaDiem.trim().toLowerCase() === request.diaDiem.trim().toLowerCase() &&
+      s.thoiGianTiem.slice(0, 16) === time,
+  );
+  if (duplicate)
+    return conflict(
+      `Đã có lịch tiêm vắc xin này tại địa điểm và thời gian này (mã lịch ${duplicate.maLichTiem})`,
+      path,
+    );
+  if (existing && request.soLuongDuKien < existing.soChoDaDangKy)
+    return conflict(
+      `Số lượng dự kiến không được nhỏ hơn số chỗ đã đăng ký (${existing.soChoDaDangKy})`,
+      path,
+    );
+
+  const vaccine = mockVaccines.find((v) => v.maVacXin === request.maVacXin);
+  const staff = mockEmployees.find((e) => e.maNhanVien === request.maNhanVien);
+  const registered = existing?.soChoDaDangKy ?? 0;
+  return {
+    ok: true,
+    data: {
+      maLichTiem: existing?.maLichTiem ?? 107,
+      thoiGianTiem: request.thoiGianTiem,
+      diaDiem: request.diaDiem,
+      maVacXin: request.maVacXin,
+      tenVacXin: vaccine?.tenVacXin ?? "",
+      loaiVacXin: vaccine?.loaiVacXin ?? null,
+      phongTriBenh: vaccine?.phongTriBenh ?? null,
+      giaBan: vaccine?.giaBan ?? null,
+      doTuoiKhuyenNghi: request.doTuoiKhuyenNghi,
+      soLuongDuKien: request.soLuongDuKien,
+      soChoDaDangKy: registered,
+      soChoConLai: request.soLuongDuKien - registered,
+      maNhanVien: staff?.maNhanVien ?? null,
+      tenNhanVien: staff?.hoTen ?? null,
+      ghiChu: request.ghiChu,
+    },
+  };
+}
+
+export async function mockDeleteSchedule(schedule: LichTiemChungResponse): Promise<ApiResult<null>> {
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  const path = `/api/v1/vaccination-schedules/${schedule.maLichTiem}`;
+  if (schedule.soChoDaDangKy > 0)
+    return conflict(
+      `Lịch tiêm còn ${schedule.soChoDaDangKy} chỗ đã đăng ký, hãy hủy các đăng ký trước khi xóa`,
+      path,
+    );
+  return { ok: true, data: null };
 }

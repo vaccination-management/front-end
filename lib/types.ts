@@ -149,6 +149,108 @@ export interface MuiTiemDuKienResponse {
   loaiBanGhi: LoaiBanGhi;
 }
 
+export interface VaiTroResponse {
+  maVaiTro: number;
+  tenVaiTro: VaiTro;
+  moTa: string | null;
+}
+
+export interface NhanVienResponse {
+  maNhanVien: number;
+  maTaiKhoan: number | null;
+  tenDangNhap: string | null;
+  email: string | null;
+  maVaiTro: number | null;
+  tenVaiTro: VaiTro | null;
+  trangThai: TrangThaiTaiKhoan | null;
+  hoTen: string;
+  cmnd: string;
+  diaChi: string;
+  moTa: string | null;
+}
+
+export interface CreateEmployeeRequest {
+  tenDangNhap: string;
+  matKhau: string;
+  email: string | null;
+  maVaiTro: number;
+  hoTen: string;
+  cmnd: string;
+  diaChi: string;
+  moTa: string | null;
+}
+
+export interface LichTiemChungRequest {
+  maVacXin: number;
+  maNhanVien: number | null;
+  thoiGianTiem: string;
+  diaDiem: string;
+  soLuongDuKien: number;
+  doTuoiKhuyenNghi: string | null;
+  ghiChu: string | null;
+}
+
+export interface DangKyTheoLichResponse {
+  maDangKy: number;
+  maNguoiDung: number;
+  hoTen: string;
+  ngaySinh: string | null;
+  gioiTinh: GioiTinh | null;
+  soDienThoai: string | null;
+  email: string | null;
+  nguoiGiamHo: string | null;
+  ngayDangKy: string;
+  soLuong: number;
+  trangThai: TrangThaiDangKy;
+}
+
+export type TinhTrangLoKho = "CON_HANG" | "HET_HANG" | "HET_HAN";
+export type LoaiPhieu = "NHAP" | "XUAT";
+
+export interface KhoVacXinResponse {
+  maLoKho: number;
+  maVacXin: number;
+  tenVacXin: string;
+  loaiVacXin: string | null;
+  nuocSanXuat: string | null;
+  doTuoiTiemChung: string | null;
+  soLo: string;
+  ngayNhan: string | null;
+  hanSuDung: string;
+  soLuongTon: number;
+  tinhTrang: TinhTrangLoKho;
+}
+
+export interface ImportStockRequest {
+  maVacXin: number;
+  soLo: string;
+  ngayNhan: string | null;
+  hanSuDung: string;
+  soLuong: number;
+  donGiaNhap: number;
+}
+
+export interface ExportStockRequest {
+  maLoKho: number;
+  soLuong: number;
+}
+
+export interface PhieuNhapXuatKhoResponse {
+  maPhieuKho: number;
+  loaiPhieu: LoaiPhieu;
+  ngayThucHien: string;
+  soLuong: number;
+  donGiaNhap: number | null;
+  thanhTien: number | null;
+  maLoKho: number;
+  soLo: string;
+  maVacXin: number;
+  tenVacXin: string;
+  soLuongTonHienTai: number;
+  maNhanVien: number | null;
+  tenNhanVien: string | null;
+}
+
 export interface ApiErrorResponse {
   timestamp: string;
   status: number;

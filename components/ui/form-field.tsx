@@ -3,6 +3,7 @@ import type {
   InputEvent as ReactInputEvent,
   InputHTMLAttributes,
   ReactNode,
+  SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
 import { Icon, type IconName } from "@/components/icon";
@@ -156,6 +157,73 @@ export function TextField({
           {...inputProps}
         />
         {trailing && <div className="absolute right-1.5 top-1/2 -translate-y-1/2">{trailing}</div>}
+      </div>
+    </FieldShell>
+  );
+}
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "id"> {
+  id: string;
+  label: string;
+  options: SelectOption[];
+  placeholder?: string;
+  icon?: IconName;
+  error?: string;
+  hint?: ReactNode;
+  fieldWidth?: FieldWidth;
+}
+
+export function SelectField({
+  id,
+  label,
+  options,
+  placeholder,
+  icon,
+  error,
+  hint,
+  required,
+  fieldWidth = "full",
+  className = "",
+  ...selectProps
+}: SelectFieldProps) {
+  return (
+    <FieldShell id={id} label={label} required={required} error={error} hint={hint}>
+      <div className={`relative ${FIELD_WIDTHS[fieldWidth]}`}>
+        {icon && (
+          <Icon
+            name={icon}
+            className="pointer-events-none absolute left-3 top-1/2 size-4.5 -translate-y-1/2 text-slate-400"
+          />
+        )}
+        <select
+          id={id}
+          name={id}
+          aria-required={required || undefined}
+          aria-invalid={!!error}
+          aria-describedby={describedBy(id, error, hint)}
+          className={inputClassName(
+            !!error,
+            `h-11 appearance-none pr-10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 ${icon ? "pl-10" : ""} ${className}`,
+          )}
+          {...selectProps}
+        >
+          {placeholder !== undefined && <option value="">{placeholder}</option>}
+          {options.map((option) => (
+            <option key={option.value} value={option.value} disabled={option.disabled}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <Icon
+          name="chevronRight"
+          className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 rotate-90 text-slate-400"
+        />
       </div>
     </FieldShell>
   );
@@ -348,6 +416,20 @@ export function SubmitButton({
 
 export const secondaryButtonClass =
   "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60";
+
+export function ResetFiltersButton({ onClick, disabled = false }: { onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white"
+    >
+      <Icon name="x" className="size-4" />
+      Xóa bộ lọc
+    </button>
+  );
+}
 
 export function PasswordToggle({ visible, onToggle }: { visible: boolean; onToggle: () => void }) {
   return (

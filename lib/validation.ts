@@ -6,6 +6,7 @@ export const PATTERNS = {
   username: /^[a-zA-Z0-9._]{4,50}$/,
   email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   phone: /^0\d{9}$/,
+  cmnd: /^(\d{9}|\d{12})$/,
 };
 
 export const LIMITS = {
@@ -15,6 +16,11 @@ export const LIMITS = {
   fullName: 100,
   address: 255,
   guardian: 100,
+  place: 255,
+  recommendedAge: 100,
+  note: 500,
+  description: 500,
+  lotNumber: 50,
   question: 2000,
 };
 
@@ -31,6 +37,32 @@ export const MESSAGES = {
   currentPasswordRequired: "Mật khẩu hiện tại không được để trống",
   passwordSameAsCurrent: "Mật khẩu mới phải khác mật khẩu hiện tại",
   guardianMax: `Người giám hộ tối đa ${LIMITS.guardian} ký tự`,
+  vaccineRequired: "Vắc xin không được để trống",
+  scheduleTimeRequired: "Thời gian tiêm không được để trống",
+  scheduleTimeFuture: "Thời gian tiêm phải ở tương lai",
+  placeRequired: "Địa điểm không được để trống",
+  placeMax: `Địa điểm tối đa ${LIMITS.place} ký tự`,
+  plannedQuantityRequired: "Số lượng dự kiến không được để trống",
+  plannedQuantityPositive: "Số lượng dự kiến phải lớn hơn 0",
+  recommendedAgeMax: `Độ tuổi khuyến nghị tối đa ${LIMITS.recommendedAge} ký tự`,
+  noteMax: `Ghi chú tối đa ${LIMITS.note} ký tự`,
+  roleRequired: "Vai trò không được để trống",
+  cmndRequired: "CMND/CCCD không được để trống",
+  cmndFormat: "CMND/CCCD phải gồm 9 hoặc 12 chữ số",
+  residenceRequired: "Nơi ở không được để trống",
+  residenceMax: `Nơi ở tối đa ${LIMITS.address} ký tự`,
+  descriptionMax: `Mô tả tối đa ${LIMITS.description} ký tự`,
+  lotNumberRequired: "Số lô không được để trống",
+  lotNumberMax: `Số lô tối đa ${LIMITS.lotNumber} ký tự`,
+  receivedDateNotFuture: "Ngày nhận không được ở tương lai",
+  expiryRequired: "Hạn sử dụng không được để trống",
+  expiryTooSoon: "Không thể nhập lô vắc xin đã hoặc sắp hết hạn trong hôm nay",
+  stockQuantityRequired: "Số lượng không được để trống",
+  stockQuantityPositive: "Số lượng phải lớn hơn 0",
+  exportQuantityPositive: "Số lượng xuất phải lớn hơn 0",
+  importPriceRequired: "Đơn giá nhập không được để trống",
+  lotRequired: "Vui lòng chọn lô vắc xin cần xuất",
+  exportExceedsStock: (remaining: number) => `Số lượng vắc xin trong lô không đủ (còn ${remaining})`,
   fullNameRequired: "Họ tên không được để trống",
   fullNameMax: `Họ tên tối đa ${LIMITS.fullName} ký tự`,
   birthDatePast: "Ngày sinh phải là ngày trong quá khứ",
@@ -55,6 +87,22 @@ export function isoDateFromToday(offsetDays = 0): string {
 
 export function todayIsoDate(): string {
   return isoDateFromToday(0);
+}
+
+export function nowIsoDateTime(): string {
+  const now = new Date();
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  return `${todayIsoDate()}T${hours}:${minutes}`;
+}
+
+export function nextHourIsoDateTime(): string {
+  const date = new Date();
+  date.setHours(date.getHours() + 1, 0, 0, 0);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}T${hours}:00`;
 }
 
 export const rules = {
@@ -96,6 +144,44 @@ export const rules = {
     <T>(field: keyof T, message: string): Rule<T> =>
     (value, values) =>
       !asText(value) || value !== values[field] ? undefined : message,
+  positiveInteger:
+    <T>(message: string): Rule<T> =>
+    (value) => {
+      const text = asText(value).trim();
+      return !text || (/^\d+$/.test(text) && Number(text) > 0) ? undefined : message;
+    },
+  minNumber:
+    <T>(min: (values: T) => number | null, message: (min: number) => string): Rule<T> =>
+    (value, values) => {
+      const limit = min(values);
+      const text = asText(value).trim();
+      return !text || limit == null || Number(text) >= limit ? undefined : message(limit);
+    },
+  maxNumber:
+    <T>(max: (values: T) => number | null, message: (max: number) => string): Rule<T> =>
+    (value, values) => {
+      const limit = max(values);
+      const text = asText(value).trim();
+      return !text || limit == null || Number(text) <= limit ? undefined : message(limit);
+    },
+  futureDateTime:
+    <T>(message: string): Rule<T> =>
+    (value) => {
+      const text = asText(value);
+      return !text || text > nowIsoDateTime() ? undefined : message;
+    },
+  notFutureDate:
+    <T>(message: string): Rule<T> =>
+    (value) => {
+      const text = asText(value);
+      return !text || text <= todayIsoDate() ? undefined : message;
+    },
+  afterToday:
+    <T>(message: string): Rule<T> =>
+    (value) => {
+      const text = asText(value);
+      return !text || text > todayIsoDate() ? undefined : message;
+    },
 };
 
 export const fieldRules = {
@@ -126,6 +212,41 @@ export const fieldRules = {
   phone: <T>() => [rules.pattern<T>(PATTERNS.phone, MESSAGES.phoneFormat)],
   address: <T>() => [rules.maxLength<T>(LIMITS.address, MESSAGES.addressMax)],
   guardian: <T>() => [rules.maxLength<T>(LIMITS.guardian, MESSAGES.guardianMax)],
+  optionalEmail: <T>() => [
+    rules.pattern<T>(PATTERNS.email, MESSAGES.emailFormat),
+    rules.maxLength<T>(LIMITS.email, MESSAGES.emailMax),
+  ],
+  vaccine: <T>() => [rules.required<T>(MESSAGES.vaccineRequired)],
+  scheduleTime: <T>() => [
+    rules.required<T>(MESSAGES.scheduleTimeRequired),
+    rules.futureDateTime<T>(MESSAGES.scheduleTimeFuture),
+  ],
+  place: <T>() => [rules.required<T>(MESSAGES.placeRequired), rules.maxLength<T>(LIMITS.place, MESSAGES.placeMax)],
+  plannedQuantity: <T>() => [
+    rules.required<T>(MESSAGES.plannedQuantityRequired),
+    rules.positiveInteger<T>(MESSAGES.plannedQuantityPositive),
+  ],
+  recommendedAge: <T>() => [rules.maxLength<T>(LIMITS.recommendedAge, MESSAGES.recommendedAgeMax)],
+  note: <T>() => [rules.maxLength<T>(LIMITS.note, MESSAGES.noteMax)],
+  role: <T>() => [rules.required<T>(MESSAGES.roleRequired)],
+  cmnd: <T>() => [rules.required<T>(MESSAGES.cmndRequired), rules.pattern<T>(PATTERNS.cmnd, MESSAGES.cmndFormat)],
+  residence: <T>() => [
+    rules.required<T>(MESSAGES.residenceRequired),
+    rules.maxLength<T>(LIMITS.address, MESSAGES.residenceMax),
+  ],
+  description: <T>() => [rules.maxLength<T>(LIMITS.description, MESSAGES.descriptionMax)],
+  lotNumber: <T>() => [
+    rules.required<T>(MESSAGES.lotNumberRequired),
+    rules.maxLength<T>(LIMITS.lotNumber, MESSAGES.lotNumberMax),
+  ],
+  receivedDate: <T>() => [rules.notFutureDate<T>(MESSAGES.receivedDateNotFuture)],
+  expiryDate: <T>() => [rules.required<T>(MESSAGES.expiryRequired), rules.afterToday<T>(MESSAGES.expiryTooSoon)],
+  stockQuantity: <T>() => [
+    rules.required<T>(MESSAGES.stockQuantityRequired),
+    rules.positiveInteger<T>(MESSAGES.stockQuantityPositive),
+  ],
+  importPrice: <T>() => [rules.required<T>(MESSAGES.importPriceRequired)],
+  lot: <T>() => [rules.required<T>(MESSAGES.lotRequired)],
   currentPassword: <T>() => [rules.required<T>(MESSAGES.currentPasswordRequired)],
   newPassword: <T>(currentField: keyof T) => [
     ...fieldRules.password<T>("Mật khẩu mới"),
