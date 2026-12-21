@@ -6,6 +6,7 @@ import type {
   KhoVacXinResponse,
   PhieuNhapXuatKhoResponse,
   CreateEmployeeRequest,
+  NhanVienRequest,
   NhanVienResponse,
   LichTiemChungRequest,
   LichTiemChungResponse,
@@ -208,6 +209,24 @@ export async function mockCreateEmployee(request: CreateEmployeeRequest): Promis
       moTa: request.moTa,
     },
   };
+}
+
+export async function mockUpdateEmployee(
+  employee: NhanVienResponse,
+  request: NhanVienRequest,
+): Promise<ApiResult<NhanVienResponse>> {
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  const path = `/api/v1/employees/${employee.maNhanVien}`;
+  const duplicate = mockEmployees.some((e) => e.maNhanVien !== employee.maNhanVien && e.cmnd === request.cmnd);
+  if (duplicate) return conflict("CMND/CCCD đã được sử dụng", path);
+  return { ok: true, data: { ...employee, ...request } };
+}
+
+export async function mockDeleteEmployee(employee: NhanVienResponse): Promise<ApiResult<null>> {
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  if (employee.maNhanVien === mockStaffDetail.maNhanVien)
+    return badRequest("Không thể xóa hồ sơ nhân viên của chính mình", `/api/v1/employees/${employee.maNhanVien}`);
+  return { ok: true, data: null };
 }
 
 export interface StockResult {

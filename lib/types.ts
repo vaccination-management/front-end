@@ -169,6 +169,13 @@ export interface NhanVienResponse {
   moTa: string | null;
 }
 
+export interface NhanVienRequest {
+  hoTen: string;
+  cmnd: string;
+  diaChi: string;
+  moTa: string | null;
+}
+
 export interface CreateEmployeeRequest {
   tenDangNhap: string;
   matKhau: string;
