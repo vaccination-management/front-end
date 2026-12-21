@@ -9,7 +9,7 @@ import type { TaiKhoanChiTietResponse } from "@/lib/types";
 
 const links = [
   { label: "Quy trình", href: "/#quy-trinh" },
-  { label: "Vắc xin", href: "/#vac-xin" },
+  { label: "Vắc xin", href: "/vaccines" },
   { label: "Lịch tiêm", href: "/#lich-tiem" },
   { label: "Dịch bệnh", href: "/#dich-benh" },
   { label: "Hỏi đáp", href: "/#hoi-dap" },
