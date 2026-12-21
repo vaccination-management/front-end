@@ -11,6 +11,15 @@ export const ACCOUNT_STATUS: Record<TrangThaiTaiKhoan, { label: string; classNam
   BI_KHOA: { label: "Đã bị khóa", className: "bg-rose-50 text-rose-700 ring-rose-600/20" },
 };
 
+export const ROLE_BADGE: Record<VaiTro, string> = {
+  ADMIN: "bg-violet-50 text-violet-700 ring-violet-600/20",
+  NV_Y_TE: "bg-teal-50 text-teal-800 ring-teal-600/20",
+  NV_KHO: "bg-sky-50 text-sky-700 ring-sky-600/20",
+  NV_TAI_CHINH: "bg-amber-50 text-amber-800 ring-amber-600/20",
+  NV_HO_TRO: "bg-pink-50 text-pink-700 ring-pink-600/20",
+  NGUOI_DUNG: "bg-slate-100 text-slate-600 ring-slate-500/20",
+};
+
 export function getInitials(name: string | null | undefined, fallback = "?"): string {
   const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return fallback.slice(0, 2).toUpperCase();

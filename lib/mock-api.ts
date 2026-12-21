@@ -1,6 +1,8 @@
 import type {
   ApiErrorResponse,
   ChangePasswordRequest,
+  CreateEmployeeRequest,
+  NhanVienResponse,
   LichTiemChungRequest,
   LichTiemChungResponse,
   NguoiDungRequest,
@@ -12,7 +14,7 @@ import type {
   ResetPasswordRequest,
   TaiKhoanResponse,
 } from "./types";
-import { mockEmployees, mockSchedules, mockVaccines } from "./mock-data";
+import { mockEmployees, mockRoles, mockSchedules, mockVaccines } from "./mock-data";
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiErrorResponse };
 
@@ -174,4 +176,31 @@ export async function mockDeleteSchedule(schedule: LichTiemChungResponse): Promi
       path,
     );
   return { ok: true, data: null };
+}
+
+export async function mockCreateEmployee(request: CreateEmployeeRequest): Promise<ApiResult<NhanVienResponse>> {
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  const path = "/api/v1/employees";
+  const username = request.tenDangNhap.toLowerCase();
+  const usernames = [...takenUsernames, ...mockEmployees.map((e) => e.tenDangNhap?.toLowerCase())];
+  if (usernames.includes(username)) return conflict("Tên đăng nhập đã tồn tại", path);
+  const emails = [...takenEmails, ...mockEmployees.map((e) => e.email?.toLowerCase())];
+  if (request.email && emails.includes(request.email.toLowerCase())) return conflict("Email đã được sử dụng", path);
+  const role = mockRoles.find((r) => r.maVaiTro === request.maVaiTro);
+  return {
+    ok: true,
+    data: {
+      maNhanVien: 9,
+      maTaiKhoan: 109,
+      tenDangNhap: request.tenDangNhap,
+      email: request.email,
+      maVaiTro: request.maVaiTro,
+      tenVaiTro: role?.tenVaiTro ?? null,
+      trangThai: "HOAT_DONG",
+      hoTen: request.hoTen,
+      cmnd: request.cmnd,
+      diaChi: request.diaChi,
+      moTa: request.moTa,
+    },
+  };
 }
