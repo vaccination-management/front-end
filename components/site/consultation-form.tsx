@@ -1,41 +1,30 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Icon } from "@/components/icon";
+import { SubmitButton, TextAreaField, TextField } from "@/components/ui/form-field";
 import type { ThacMacTuVanRequest } from "@/lib/types";
+import { useForm } from "@/lib/use-form";
+import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
 
-type FieldErrors = Partial<Record<keyof ThacMacTuVanRequest, string>>;
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MAX_QUESTION = 2000;
-
-function validateConsultation(values: ThacMacTuVanRequest): FieldErrors {
-  const errors: FieldErrors = {};
-  if (!values.email.trim()) errors.email = "Vui lòng nhập email để nhận câu trả lời";
-  else if (!EMAIL_PATTERN.test(values.email.trim())) errors.email = "Email không hợp lệ";
-  else if (values.email.length > 100) errors.email = "Email tối đa 100 ký tự";
-  if (!values.noiDungCauHoi.trim()) errors.noiDungCauHoi = "Nội dung câu hỏi không được để trống";
-  else if (values.noiDungCauHoi.length > MAX_QUESTION)
-    errors.noiDungCauHoi = `Nội dung câu hỏi tối đa ${MAX_QUESTION} ký tự`;
-  return errors;
-}
+const schema: Schema<ThacMacTuVanRequest> = {
+  email: fieldRules.email(),
+  noiDungCauHoi: fieldRules.question(),
+};
 
 export function ConsultationForm() {
-  const [values, setValues] = useState<ThacMacTuVanRequest>({ email: "", noiDungCauHoi: "" });
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const form = useForm<ThacMacTuVanRequest>({
+    initialValues: { email: "", noiDungCauHoi: "" },
+    schema,
+    idPrefix: "tu-van-",
+  });
+  const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
 
-  function updateField(field: keyof ThacMacTuVanRequest, value: string) {
-    setValues((prev) => ({ ...prev, [field]: value }));
-    setErrors((prev) => ({ ...prev, [field]: undefined }));
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const nextErrors = validateConsultation(values);
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (!form.validate()) return;
     setSubmitting(true);
     await new Promise((resolve) => setTimeout(resolve, 700));
     setSubmitting(false);
@@ -55,7 +44,7 @@ export function ConsultationForm() {
         <button
           type="button"
           onClick={() => {
-            setValues({ email: values.email, noiDungCauHoi: "" });
+            setField("noiDungCauHoi", "");
             setSent(false);
           }}
           className="mt-5 text-sm font-semibold text-teal-700 hover:text-teal-800"
@@ -66,73 +55,34 @@ export function ConsultationForm() {
     );
   }
 
-  const inputBase =
-    "w-full rounded-lg border bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-4";
-  const inputState = (hasError: boolean) =>
-    hasError
-      ? "border-rose-400 focus:border-rose-500 focus:ring-rose-100"
-      : "border-slate-300 focus:border-teal-600 focus:ring-teal-100";
-
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      <div>
-        <label htmlFor="consult-email" className="mb-1.5 block text-sm font-medium text-slate-700">
-          Email nhận câu trả lời
-        </label>
-        <input
-          id="consult-email"
-          type="email"
-          autoComplete="email"
-          placeholder="ban@email.com"
-          value={values.email}
-          onChange={(e) => updateField("email", e.target.value)}
-          aria-invalid={!!errors.email}
-          aria-describedby={errors.email ? "consult-email-error" : undefined}
-          className={`h-11 ${inputBase} ${inputState(!!errors.email)}`}
-        />
-        {errors.email && (
-          <p id="consult-email-error" className="mt-1.5 text-xs text-rose-600">
-            {errors.email}
-          </p>
-        )}
-      </div>
-      <div>
-        <label htmlFor="consult-question" className="mb-1.5 block text-sm font-medium text-slate-700">
-          Câu hỏi của bạn
-        </label>
-        <textarea
-          id="consult-question"
-          rows={5}
-          placeholder="Ví dụ: Bé 6 tháng tuổi cần tiêm những mũi nào?"
-          value={values.noiDungCauHoi}
-          onChange={(e) => updateField("noiDungCauHoi", e.target.value)}
-          aria-invalid={!!errors.noiDungCauHoi}
-          aria-describedby={errors.noiDungCauHoi ? "consult-question-error" : undefined}
-          className={`resize-y py-2.5 ${inputBase} ${inputState(!!errors.noiDungCauHoi)}`}
-        />
-        <div className="mt-1.5 flex justify-between gap-4 text-xs">
-          <span id="consult-question-error" className="text-rose-600">
-            {errors.noiDungCauHoi}
-          </span>
-          <span className="shrink-0 text-slate-400">
-            {values.noiDungCauHoi.length}/{MAX_QUESTION}
-          </span>
-        </div>
-      </div>
-      <button
-        type="submit"
-        disabled={submitting}
-        className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-teal-700 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 focus:outline-none focus:ring-4 focus:ring-teal-200 disabled:opacity-70"
-      >
-        {submitting ? (
-          <>
-            <Icon name="loader" className="size-4.5 animate-spin" />
-            Đang gửi...
-          </>
-        ) : (
-          "Gửi câu hỏi"
-        )}
-      </button>
+      <TextField
+        id={form.fieldId("email")}
+        label="Email nhận câu trả lời"
+        required
+        type="email"
+        icon="mail"
+        autoComplete="email"
+        placeholder="ban@email.com"
+        value={values.email}
+        onChange={(e) => setField("email", e.target.value)}
+        error={errors.email}
+      />
+      <TextAreaField
+        id={form.fieldId("noiDungCauHoi")}
+        label="Câu hỏi của bạn"
+        required
+        rows={5}
+        maxChars={LIMITS.question}
+        placeholder="Ví dụ: Bé 6 tháng tuổi cần tiêm những mũi nào?"
+        value={values.noiDungCauHoi}
+        onChange={(e) => setField("noiDungCauHoi", e.target.value)}
+        error={errors.noiDungCauHoi}
+      />
+      <SubmitButton loading={submitting} loadingText="Đang gửi...">
+        Gửi câu hỏi
+      </SubmitButton>
     </form>
   );
 }

@@ -1,4 +1,42 @@
-import type { TrangThaiDangKy, VaiTro } from "./types";
+import type { GioiTinh, LoaiPhieu, TinhTrangLoKho, TrangThaiDangKy, TrangThaiTaiKhoan, VaiTro } from "./types";
+
+export const GENDER_LABELS: Record<GioiTinh, string> = {
+  NAM: "Nam",
+  NU: "Nữ",
+  KHAC: "Khác",
+};
+
+export const ACCOUNT_STATUS: Record<TrangThaiTaiKhoan, { label: string; className: string }> = {
+  HOAT_DONG: { label: "Đang hoạt động", className: "bg-emerald-50 text-emerald-700 ring-emerald-600/20" },
+  BI_KHOA: { label: "Đã bị khóa", className: "bg-rose-50 text-rose-700 ring-rose-600/20" },
+};
+
+export const LOT_STATUS: Record<TinhTrangLoKho, { label: string; className: string }> = {
+  CON_HANG: { label: "Còn hàng", className: "bg-emerald-50 text-emerald-700 ring-emerald-600/20" },
+  HET_HANG: { label: "Hết hàng", className: "bg-slate-100 text-slate-600 ring-slate-500/20" },
+  HET_HAN: { label: "Hết hạn", className: "bg-rose-50 text-rose-700 ring-rose-600/20" },
+};
+
+export const RECEIPT_TYPE: Record<LoaiPhieu, { label: string; className: string }> = {
+  NHAP: { label: "Nhập kho", className: "bg-teal-50 text-teal-800 ring-teal-600/20" },
+  XUAT: { label: "Xuất kho", className: "bg-amber-50 text-amber-800 ring-amber-600/20" },
+};
+
+export const ROLE_BADGE: Record<VaiTro, string> = {
+  ADMIN: "bg-violet-50 text-violet-700 ring-violet-600/20",
+  NV_Y_TE: "bg-teal-50 text-teal-800 ring-teal-600/20",
+  NV_KHO: "bg-sky-50 text-sky-700 ring-sky-600/20",
+  NV_TAI_CHINH: "bg-amber-50 text-amber-800 ring-amber-600/20",
+  NV_HO_TRO: "bg-pink-50 text-pink-700 ring-pink-600/20",
+  NGUOI_DUNG: "bg-slate-100 text-slate-600 ring-slate-500/20",
+};
+
+export function getInitials(name: string | null | undefined, fallback = "?"): string {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return fallback.slice(0, 2).toUpperCase();
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[words.length - 2][0] + words[words.length - 1][0]).toUpperCase();
+}
 
 const numberFormatter = new Intl.NumberFormat("vi-VN");
 
