@@ -528,6 +528,32 @@ export const mockSchedules: LichTiemChungResponse[] = [
     tenNhanVien: null,
     ghiChu: "Ưu tiên người cao tuổi",
   },
+  ...[
+    { id: 108, time: "2027-01-05T08:00:00", vaccine: 3, place: "Phòng tiêm số 1 – Tầng 2", age: "Từ 6 tháng tuổi", total: 60, booked: 5, staffId: 2, staffName: "Trần Thị Lan" },
+    { id: 109, time: "2027-01-09T09:00:00", vaccine: 15, place: "Điểm tiêm lưu động – UBND Phường 5", age: "Từ 4 tuổi", total: 80, booked: 12, staffId: 8, staffName: "Võ Thị Hồng" },
+    { id: 110, time: "2027-01-09T14:00:00", vaccine: 7, place: "Phòng tiêm số 2 – Tầng 2", age: "2 – 24 tháng tuổi", total: 30, booked: 9, staffId: 5, staffName: "Nguyễn Văn Minh" },
+    { id: 111, time: "2027-01-16T08:00:00", vaccine: 11, place: "Phòng tiêm số 1 – Tầng 2", age: "9 – 45 tuổi", total: 40, booked: 3, staffId: 2, staffName: "Trần Thị Lan" },
+    { id: 112, time: "2027-02-06T08:30:00", vaccine: 23, place: "Phòng tiêm số 2 – Tầng 2", age: "Từ 12 tháng tuổi", total: 50, booked: 0, staffId: null, staffName: null },
+  ].map((s): LichTiemChungResponse => {
+    const v = mockVaccines.find((x) => x.maVacXin === s.vaccine)!;
+    return {
+      maLichTiem: s.id,
+      thoiGianTiem: s.time,
+      diaDiem: s.place,
+      maVacXin: s.vaccine,
+      tenVacXin: v.tenVacXin,
+      loaiVacXin: v.loaiVacXin,
+      phongTriBenh: v.phongTriBenh,
+      giaBan: v.giaBan,
+      doTuoiKhuyenNghi: s.age,
+      soLuongDuKien: s.total,
+      soChoDaDangKy: s.booked,
+      soChoConLai: s.total - s.booked,
+      maNhanVien: s.staffId,
+      tenNhanVien: s.staffName,
+      ghiChu: null,
+    };
+  }),
 ];
 
 export const mockScheduleRegistrations: Record<number, DangKyTheoLichResponse[]> = {

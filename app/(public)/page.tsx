@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 import { EpidemicList } from "@/components/dashboard/widgets";
 import { Icon, type IconName } from "@/components/icon";
 import { ConsultationForm } from "@/components/site/consultation-form";
+import { ScheduleCalendar } from "@/components/site/schedule-calendar";
 import { formatCurrency, formatDate, formatNumber, formatTime } from "@/lib/format";
 import {
   mockEpidemics,
   mockFaqs,
   mockNextDoses,
   mockOverview,
+  mockSchedules,
   mockUpcomingSchedules,
   mockVaccines,
 } from "@/lib/mock-data";
@@ -350,72 +352,10 @@ export default function PublicHomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow="Lịch tiêm chủng"
-            title="Các buổi tiêm sắp diễn ra"
-            description="Đăng ký sớm để giữ chỗ. Mỗi buổi tiêm có số lượng giới hạn để đảm bảo chất lượng khám sàng lọc."
+            title="Chọn ngày tiêm phù hợp"
+            description="Chọn ngày trên lịch để xem các buổi tiêm, kể cả những tháng tiếp theo. Mỗi buổi có số chỗ giới hạn để đảm bảo chất lượng khám sàng lọc."
           />
-          <ul className="mt-10 grid gap-5 md:grid-cols-2">
-            {mockUpcomingSchedules.map((s) => {
-              const total = s.soLuongDuKien ?? 0;
-              const percent = total > 0 ? Math.round((s.soChoDaDangKy / total) * 100) : 0;
-              const full = s.soChoConLai === 0;
-              return (
-                <li key={s.maLichTiem} className="flex gap-5 rounded-2xl border border-slate-200 bg-white p-5">
-                  <div className="flex w-16 shrink-0 flex-col items-center justify-center self-start rounded-xl bg-teal-50 py-3 text-teal-800">
-                    <span className="text-2xl font-bold leading-none">{formatDate(s.thoiGianTiem).slice(0, 2)}</span>
-                    <span className="mt-1 text-xs font-medium">Th {formatDate(s.thoiGianTiem).slice(3, 5)}</span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-slate-900">{s.tenVacXin}</p>
-                    <p className="text-sm text-slate-500">{s.phongTriBenh}</p>
-                    <div className="mt-2 space-y-1 text-sm text-slate-600">
-                      <p className="flex items-center gap-1.5">
-                        <Icon name="clock" className="size-4 shrink-0 text-slate-400" />
-                        {formatTime(s.thoiGianTiem)} · {formatDate(s.thoiGianTiem)}
-                      </p>
-                      <p className="flex items-center gap-1.5">
-                        <Icon name="mapPin" className="size-4 shrink-0 text-slate-400" />
-                        {s.diaDiem}
-                      </p>
-                      {s.doTuoiKhuyenNghi && (
-                        <p className="flex items-center gap-1.5">
-                          <Icon name="users" className="size-4 shrink-0 text-slate-400" />
-                          {s.doTuoiKhuyenNghi}
-                        </p>
-                      )}
-                    </div>
-                    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3">
-                      <div className="min-w-40 flex-1">
-                        <div className="flex justify-between text-xs text-slate-500">
-                          <span>{full ? "Đã đủ chỗ" : `Còn ${s.soChoConLai} chỗ`}</span>
-                          <span>
-                            {s.soChoDaDangKy}/{total}
-                          </span>
-                        </div>
-                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                          <div
-                            className={`h-full rounded-full ${full ? "bg-rose-500" : percent >= 80 ? "bg-amber-500" : "bg-teal-600"}`}
-                            style={{ width: `${percent}%` }}
-                          />
-                        </div>
-                      </div>
-                      {full ? (
-                        <span className="inline-flex h-9 items-center rounded-lg bg-slate-100 px-3.5 text-sm font-medium text-slate-500">
-                          Hết chỗ
-                        </span>
-                      ) : (
-                        <Link
-                          href="/login"
-                          className="inline-flex h-9 items-center rounded-lg border border-teal-700 px-3.5 text-sm font-semibold text-teal-800 transition hover:bg-teal-700 hover:text-white"
-                        >
-                          Đăng ký
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <ScheduleCalendar schedules={mockSchedules} vaccines={mockVaccines} registerHref="/login" />
         </div>
       </section>
 
