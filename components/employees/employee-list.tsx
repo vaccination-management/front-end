@@ -1,9 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useMemo, useState } from "react";
 import { Icon } from "@/components/icon";
-import { ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FormSuccess, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
 import { ACCOUNT_STATUS, getInitials, ROLE_BADGE, ROLE_LABELS } from "@/lib/format";
+import { mockDeleteEmployee } from "@/lib/mock-api";
 import type { NhanVienResponse, TrangThaiTaiKhoan, VaiTroResponse } from "@/lib/types";
 
 interface Filters {
@@ -28,8 +31,38 @@ function matches(employee: NhanVienResponse, filters: Filters) {
   return true;
 }
 
-export function EmployeeList({ employees, roles }: { employees: NhanVienResponse[]; roles: VaiTroResponse[] }) {
+const iconButton =
+  "inline-flex size-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
+
+interface EmployeeListProps {
+  employees: NhanVienResponse[];
+  roles: VaiTroResponse[];
+  currentEmployeeId: number | null;
+}
+
+export function EmployeeList({ employees: initial, roles, currentEmployeeId }: EmployeeListProps) {
+  const [employees, setEmployees] = useState(initial);
   const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const [pendingDelete, setPendingDelete] = useState<NhanVienResponse | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const closeDialog = useCallback(() => setPendingDelete(null), []);
+
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    setDeleteError(null);
+    const result = await mockDeleteEmployee(pendingDelete);
+    setDeleting(false);
+    if (!result.ok) {
+      setDeleteError(result.error.message);
+      return;
+    }
+    setEmployees((prev) => prev.filter((e) => e.maNhanVien !== pendingDelete.maNhanVien));
+    setNotice(`Đã xóa nhân viên "${pendingDelete.hoTen}" cùng tài khoản đăng nhập.`);
+    setPendingDelete(null);
+  }
   const visible = useMemo(() => employees.filter((e) => matches(e, filters)), [employees, filters]);
   const setFilter = (field: keyof Filters, value: string) => setFilters((prev) => ({ ...prev, [field]: value }));
 
@@ -76,9 +109,11 @@ export function EmployeeList({ employees, roles }: { employees: NhanVienResponse
         </div>
       </section>
 
+      <FormSuccess message={notice} />
+
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-left text-sm">
+          <table className="w-full min-w-[980px] text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/60 text-xs uppercase tracking-wide text-slate-500">
                 <th className="px-5 py-3 font-semibold">Nhân viên</th>
@@ -86,7 +121,8 @@ export function EmployeeList({ employees, roles }: { employees: NhanVienResponse
                 <th className="px-3 py-3 font-semibold">Vai trò</th>
                 <th className="px-3 py-3 font-semibold">Email</th>
                 <th className="px-3 py-3 font-semibold">Nơi ở</th>
-                <th className="px-5 py-3 font-semibold">Trạng thái</th>
+                <th className="px-3 py-3 font-semibold">Trạng thái</th>
+                <th className="px-5 py-3 text-right font-semibold">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -98,7 +134,9 @@ export function EmployeeList({ employees, roles }: { employees: NhanVienResponse
                         {getInitials(e.hoTen)}
                       </span>
                       <div className="min-w-0">
-                        <p className="font-medium text-slate-900">{e.hoTen}</p>
+                        <Link href={`/employees/${e.maNhanVien}`} className="font-medium text-slate-900 hover:text-teal-700">
+                          {e.hoTen}
+                        </Link>
                         <p className="text-xs text-slate-500">
                           NV-{e.maNhanVien}
                           {e.tenDangNhap && ` · @${e.tenDangNhap}`}
@@ -118,7 +156,7 @@ export function EmployeeList({ employees, roles }: { employees: NhanVienResponse
                   </td>
                   <td className="px-3 py-3 text-slate-700">{e.email ?? "—"}</td>
                   <td className="max-w-56 px-3 py-3 text-slate-700">{e.diaChi}</td>
-                  <td className="px-5 py-3">
+                  <td className="px-3 py-3">
                     {e.trangThai && (
                       <span
                         className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${ACCOUNT_STATUS[e.trangThai].className}`}
@@ -126,6 +164,36 @@ export function EmployeeList({ employees, roles }: { employees: NhanVienResponse
                         {ACCOUNT_STATUS[e.trangThai].label}
                       </span>
                     )}
+                  </td>
+                  <td className="px-5 py-3">
+                    <div className="flex justify-end gap-1">
+                      <Link href={`/employees/${e.maNhanVien}`} className={iconButton} title="Xem chi tiết">
+                        <Icon name="eye" className="size-4.5" />
+                        <span className="sr-only">Xem chi tiết</span>
+                      </Link>
+                      <Link href={`/employees/${e.maNhanVien}/edit`} className={iconButton} title="Sửa hồ sơ">
+                        <Icon name="pencil" className="size-4.5" />
+                        <span className="sr-only">Sửa hồ sơ</span>
+                      </Link>
+                      <button
+                        type="button"
+                        className={`${iconButton} hover:bg-rose-50 hover:text-rose-600`}
+                        disabled={e.maNhanVien === currentEmployeeId}
+                        title={
+                          e.maNhanVien === currentEmployeeId
+                            ? "Không thể xóa hồ sơ nhân viên của chính mình"
+                            : "Xóa nhân viên"
+                        }
+                        onClick={() => {
+                          setNotice(null);
+                          setDeleteError(null);
+                          setPendingDelete(e);
+                        }}
+                      >
+                        <Icon name="trash" className="size-4.5" />
+                        <span className="sr-only">Xóa nhân viên</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -142,6 +210,21 @@ export function EmployeeList({ employees, roles }: { employees: NhanVienResponse
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Xóa nhân viên?"
+        confirmLabel="Xóa nhân viên"
+        loading={deleting}
+        error={deleteError}
+        onConfirm={confirmDelete}
+        onClose={closeDialog}
+      >
+        <p>
+          Hồ sơ và tài khoản <strong>@{pendingDelete?.tenDangNhap}</strong> của <strong>{pendingDelete?.hoTen}</strong>{" "}
+          sẽ bị xóa, nhân viên bị đăng xuất khỏi mọi thiết bị. Dữ liệu do nhân viên thực hiện vẫn được giữ.
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }

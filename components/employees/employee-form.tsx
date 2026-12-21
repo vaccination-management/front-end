@@ -6,13 +6,10 @@ import { AuthResult, primaryActionClass } from "@/components/auth/auth-result";
 import { Icon } from "@/components/icon";
 import { Card } from "@/components/ui/card";
 import {
-  compactFieldClass,
-  FieldRow,
   FormAlert,
   secondaryButtonClass,
   SelectField,
   SubmitButton,
-  TextAreaField,
   TextField,
 } from "@/components/ui/form-field";
 import { PasswordField } from "@/components/ui/password-field";
@@ -22,16 +19,13 @@ import { mockCreateEmployee } from "@/lib/mock-api";
 import type { CreateEmployeeRequest, NhanVienResponse, VaiTroResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
+import { EmployeeProfileCard, employeeProfileSchema, type EmployeeProfileValues } from "./employee-profile-card";
 
-interface EmployeeFormValues {
+interface EmployeeFormValues extends EmployeeProfileValues {
   tenDangNhap: string;
   matKhau: string;
   maVaiTro: string;
   email: string;
-  hoTen: string;
-  cmnd: string;
-  diaChi: string;
-  moTa: string;
 }
 
 const initialValues: EmployeeFormValues = {
@@ -50,10 +44,7 @@ const schema: Schema<EmployeeFormValues> = {
   matKhau: fieldRules.password(),
   maVaiTro: fieldRules.role(),
   email: fieldRules.optionalEmail(),
-  hoTen: fieldRules.fullName(),
-  cmnd: fieldRules.cmnd(),
-  diaChi: fieldRules.residence(),
-  moTa: fieldRules.description(),
+  ...employeeProfileSchema,
 };
 
 const conflictFields: Record<string, keyof EmployeeFormValues> = {
@@ -212,59 +203,12 @@ export function EmployeeForm({ roles }: { roles: VaiTroResponse[] }) {
         </div>
       </Card>
 
-      <Card title="Thông tin nhân viên" description="Hồ sơ nhân viên theo giấy tờ tùy thân.">
-        <div className="space-y-4 p-5">
-          <FieldRow>
-            <div className="w-full sm:min-w-72 sm:flex-1">
-              <TextField
-                id={form.fieldId("hoTen")}
-                label="Họ và tên"
-                required
-                icon="user"
-                maxLength={LIMITS.fullName}
-                placeholder="vd: Trần Thị Lan"
-                value={values.hoTen}
-                onChange={(e) => setField("hoTen", e.target.value)}
-                error={errors.hoTen}
-              />
-            </div>
-            <div className={compactFieldClass}>
-              <TextField
-                id={form.fieldId("cmnd")}
-                label="CMND/CCCD"
-                required
-                digitsOnly
-                maxLength={12}
-                placeholder="9 hoặc 12 chữ số"
-                value={values.cmnd}
-                onChange={(e) => setField("cmnd", e.target.value)}
-                error={errors.cmnd}
-              />
-            </div>
-          </FieldRow>
-          <TextField
-            id={form.fieldId("diaChi")}
-            label="Nơi ở"
-            required
-            icon="mapPin"
-            maxLength={LIMITS.address}
-            placeholder="Số nhà, đường, phường/xã, tỉnh/thành"
-            value={values.diaChi}
-            onChange={(e) => setField("diaChi", e.target.value)}
-            error={errors.diaChi}
-          />
-          <TextAreaField
-            id={form.fieldId("moTa")}
-            label="Mô tả"
-            rows={4}
-            maxChars={LIMITS.description}
-            placeholder="Chuyên môn, bằng cấp, khoa/phòng công tác..."
-            value={values.moTa}
-            onChange={(e) => setField("moTa", e.target.value)}
-            error={errors.moTa}
-          />
-        </div>
-      </Card>
+      <EmployeeProfileCard
+        values={values}
+        errors={errors}
+        fieldId={form.fieldId}
+        onChange={(field, value) => setField(field, value)}
+      />
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Link href="/employees" className={secondaryButtonClass}>

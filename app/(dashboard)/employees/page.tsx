@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EmployeeList } from "@/components/employees/employee-list";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
-import { mockEmployees, mockRoles } from "@/lib/mock-data";
+import { mockEmployees, mockRoles, mockStaffDetail } from "@/lib/mock-data";
 
 export const metadata: Metadata = {
   title: "Nhân viên",
@@ -23,7 +23,7 @@ export default function EmployeesPage() {
           </Link>
         }
       />
-      <EmployeeList employees={mockEmployees} roles={staffRoles} />
+      <EmployeeList employees={mockEmployees} roles={staffRoles} currentEmployeeId={mockStaffDetail.maNhanVien} />
     </div>
   );
 }
