@@ -3,6 +3,7 @@ import type {
   ChangePasswordRequest,
   ExportStockRequest,
   ImportStockRequest,
+  KhoVacXinRequest,
   KhoVacXinResponse,
   PhieuNhapXuatKhoResponse,
   CreateEmployeeRequest,
@@ -309,4 +310,39 @@ export async function mockExportStock(
       },
     },
   };
+}
+
+export async function mockUpdateLot(
+  lot: KhoVacXinResponse,
+  request: KhoVacXinRequest,
+  lots: KhoVacXinResponse[],
+): Promise<ApiResult<KhoVacXinResponse>> {
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  const path = `/api/v1/inventory-lots/${lot.maLoKho}`;
+  const soLo = request.soLo.trim();
+  const duplicate = lots.some(
+    (l) => l.maLoKho !== lot.maLoKho && l.maVacXin === lot.maVacXin && l.soLo.toLowerCase() === soLo.toLowerCase(),
+  );
+  if (duplicate) return conflict(`Vắc xin này đã có lô số ${soLo} trong kho`, path);
+  const expired = request.hanSuDung < nowIsoDateTime().slice(0, 10);
+  return {
+    ok: true,
+    data: {
+      ...lot,
+      soLo,
+      ngayNhan: request.ngayNhan,
+      hanSuDung: request.hanSuDung,
+      tinhTrang: expired ? "HET_HAN" : lot.soLuongTon > 0 ? "CON_HANG" : "HET_HANG",
+    },
+  };
+}
+
+export async function mockDeleteLot(lot: KhoVacXinResponse): Promise<ApiResult<null>> {
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  if (lot.soLuongTon > 0)
+    return conflict(
+      `Lô còn ${lot.soLuongTon} liều trong kho, hãy xuất hết trước khi xóa`,
+      `/api/v1/inventory-lots/${lot.maLoKho}`,
+    );
+  return { ok: true, data: null };
 }

@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Icon, type IconName } from "@/components/icon";
-import { RadioGroupField, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FormSuccess, RadioGroupField, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
 import { formatDate, formatNumber, LOT_STATUS } from "@/lib/format";
+import { mockDeleteLot } from "@/lib/mock-api";
 import type { KhoVacXinResponse, TinhTrangLoKho } from "@/lib/types";
 import { useTodayIso } from "@/lib/use-today";
 import { ExpiryText, LotStatusBadge } from "./stock-badges";
@@ -56,13 +58,39 @@ function SummaryTile({ icon, label, value, tone }: { icon: IconName; label: stri
   );
 }
 
+const iconButton =
+  "inline-flex size-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
+
 interface StockOverviewProps {
   lots: KhoVacXinResponse[];
+  canEdit: boolean;
+  canDelete: boolean;
+  notice: string | null;
   onExport: (maLoKho: number) => void;
+  onEdit: (lot: KhoVacXinResponse) => void;
+  onDeleted: (lot: KhoVacXinResponse) => void;
 }
 
-export function StockOverview({ lots, onExport }: StockOverviewProps) {
+export function StockOverview({ lots, canEdit, canDelete, notice, onExport, onEdit, onDeleted }: StockOverviewProps) {
   const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const [pendingDelete, setPendingDelete] = useState<KhoVacXinResponse | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const closeDialog = useCallback(() => setPendingDelete(null), []);
+
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    setDeleteError(null);
+    const result = await mockDeleteLot(pendingDelete);
+    setDeleting(false);
+    if (!result.ok) {
+      setDeleteError(result.error.message);
+      return;
+    }
+    onDeleted(pendingDelete);
+    setPendingDelete(null);
+  }
   const expiringBefore = useTodayIso(EXPIRING_DAYS);
   const visible = useMemo(() => lots.filter((l) => matches(l, filters)), [lots, filters]);
   const usable = lots.filter((l) => l.tinhTrang === "CON_HANG");
@@ -128,9 +156,11 @@ export function StockOverview({ lots, onExport }: StockOverviewProps) {
         </div>
       </section>
 
+      <FormSuccess message={notice} />
+
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1000px] text-left text-sm">
+          <table className="w-full min-w-[1080px] text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/60 text-xs uppercase tracking-wide text-slate-500">
                 <th className="px-5 py-3 font-semibold">Vắc xin</th>
@@ -168,15 +198,38 @@ export function StockOverview({ lots, onExport }: StockOverviewProps) {
                     <td className="px-3 py-3">
                       <LotStatusBadge status={lot.tinhTrang} />
                     </td>
-                    <td className="px-5 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => onExport(lot.maLoKho)}
-                        disabled={lot.tinhTrang !== "CON_HANG"}
-                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        Xuất
-                      </button>
+                    <td className="px-5 py-3">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => onExport(lot.maLoKho)}
+                          disabled={lot.tinhTrang !== "CON_HANG"}
+                          className="mr-1 inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Xuất
+                        </button>
+                        {canEdit && (
+                          <button type="button" onClick={() => onEdit(lot)} className={iconButton} title="Sửa lô">
+                            <Icon name="pencil" className="size-4" />
+                            <span className="sr-only">Sửa lô</span>
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            type="button"
+                            className={`${iconButton} hover:bg-rose-50 hover:text-rose-600`}
+                            disabled={lot.soLuongTon > 0}
+                            title={lot.soLuongTon > 0 ? "Chỉ xóa được lô đã hết hàng" : "Xóa lô"}
+                            onClick={() => {
+                              setDeleteError(null);
+                              setPendingDelete(lot);
+                            }}
+                          >
+                            <Icon name="trash" className="size-4" />
+                            <span className="sr-only">Xóa lô</span>
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -194,6 +247,21 @@ export function StockOverview({ lots, onExport }: StockOverviewProps) {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Xóa lô vắc xin?"
+        confirmLabel="Xóa lô"
+        loading={deleting}
+        error={deleteError}
+        onConfirm={confirmDelete}
+        onClose={closeDialog}
+      >
+        <p>
+          Lô <strong>{pendingDelete?.soLo}</strong> của <strong>{pendingDelete?.tenVacXin}</strong> đã hết hàng và sẽ bị
+          ẩn khỏi kho. Các phiếu nhập/xuất cũ của lô vẫn được giữ để tra cứu.
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }

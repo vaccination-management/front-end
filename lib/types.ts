@@ -230,6 +230,12 @@ export interface ImportStockRequest {
   donGiaNhap: number;
 }
 
+export interface KhoVacXinRequest {
+  soLo: string;
+  ngayNhan: string | null;
+  hanSuDung: string;
+}
+
 export interface ExportStockRequest {
   maLoKho: number;
   soLuong: number;
