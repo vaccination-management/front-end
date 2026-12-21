@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Icon } from "@/components/icon";
-import { ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FormSuccess, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import type { VacXinResponse } from "@/lib/types";
+import { mockDeleteVaccine } from "@/lib/vaccines";
 import { StockBadge } from "./vaccine-card";
 
 interface Filters {
@@ -15,7 +17,7 @@ interface Filters {
 }
 
 const iconButton =
-  "inline-flex size-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800";
+  "inline-flex size-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
 const emptyFilters: Filters = { keyword: "", loaiVacXin: "", tinhTrang: "" };
 
@@ -31,8 +33,35 @@ function matches(v: VacXinResponse, f: Filters) {
   return true;
 }
 
-export function StaffVaccineTable({ vaccines }: { vaccines: VacXinResponse[] }) {
+interface StaffVaccineTableProps {
+  vaccines: VacXinResponse[];
+  canEdit: boolean;
+  canDelete: boolean;
+}
+
+export function StaffVaccineTable({ vaccines: initial, canEdit, canDelete }: StaffVaccineTableProps) {
+  const [vaccines, setVaccines] = useState(initial);
   const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const [pendingDelete, setPendingDelete] = useState<VacXinResponse | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const closeDialog = useCallback(() => setPendingDelete(null), []);
+
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    setDeleteError(null);
+    const result = await mockDeleteVaccine(pendingDelete);
+    setDeleting(false);
+    if (!result.ok) {
+      setDeleteError(result.error.message);
+      return;
+    }
+    setVaccines((prev) => prev.filter((v) => v.maVacXin !== pendingDelete.maVacXin));
+    setNotice(`Đã xóa vắc xin "${pendingDelete.tenVacXin}" khỏi danh mục.`);
+    setPendingDelete(null);
+  }
   const types = useMemo(
     () => [...new Set(vaccines.map((v) => v.loaiVacXin).filter((t): t is string => !!t))].sort((a, b) => a.localeCompare(b, "vi")),
     [vaccines],
@@ -88,6 +117,8 @@ export function StaffVaccineTable({ vaccines }: { vaccines: VacXinResponse[] }) 
           <ResetFiltersButton onClick={() => setFilters(emptyFilters)} disabled={isDefault} />
         </div>
       </section>
+
+      <FormSuccess message={notice} />
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
@@ -145,6 +176,28 @@ export function StaffVaccineTable({ vaccines }: { vaccines: VacXinResponse[] }) 
                         <Icon name="eye" className="size-4.5" />
                         <span className="sr-only">Xem trang thông tin dành cho khách hàng</span>
                       </Link>
+                      {canEdit && (
+                        <Link href={`/dashboard/vaccines/${v.maVacXin}/edit`} title="Sửa vắc xin" className={iconButton}>
+                          <Icon name="pencil" className="size-4.5" />
+                          <span className="sr-only">Sửa vắc xin</span>
+                        </Link>
+                      )}
+                      {canDelete && (
+                        <button
+                          type="button"
+                          className={`${iconButton} hover:bg-rose-50 hover:text-rose-600`}
+                          disabled={v.soLuongTon > 0}
+                          title={v.soLuongTon > 0 ? "Vắc xin còn tồn kho, không thể xóa" : "Xóa vắc xin"}
+                          onClick={() => {
+                            setNotice(null);
+                            setDeleteError(null);
+                            setPendingDelete(v);
+                          }}
+                        >
+                          <Icon name="trash" className="size-4.5" />
+                          <span className="sr-only">Xóa vắc xin</span>
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -162,6 +215,21 @@ export function StaffVaccineTable({ vaccines }: { vaccines: VacXinResponse[] }) 
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Xóa vắc xin?"
+        confirmLabel="Xóa vắc xin"
+        loading={deleting}
+        error={deleteError}
+        onConfirm={confirmDelete}
+        onClose={closeDialog}
+      >
+        <p>
+          <strong>{pendingDelete?.tenVacXin}</strong> sẽ bị ẩn khỏi danh mục và trang thông tin cho khách hàng. Không xóa
+          được vắc xin còn tồn kho hoặc còn lịch tiêm sắp diễn ra.
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }
