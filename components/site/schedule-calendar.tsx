@@ -36,7 +36,13 @@ function monthLabel(monthKey: string) {
   return `Tháng ${Number(m)}, ${y}`;
 }
 
-function SessionCard({ s, registerHref }: { s: LichTiemChungResponse; registerHref: string }) {
+interface SessionCardProps {
+  s: LichTiemChungResponse;
+  registerHref: string;
+  scheduleParam?: string;
+}
+
+function SessionCard({ s, registerHref, scheduleParam }: SessionCardProps) {
   const total = s.soLuongDuKien ?? 0;
   const percent = total > 0 ? Math.round((s.soChoDaDangKy / total) * 100) : 0;
   const full = s.soChoConLai === 0;
@@ -84,7 +90,7 @@ function SessionCard({ s, registerHref }: { s: LichTiemChungResponse; registerHr
             </span>
           ) : (
             <Link
-              href={registerHref}
+              href={scheduleParam ? `${registerHref}?${scheduleParam}=${s.maLichTiem}` : registerHref}
               className="inline-flex h-9 items-center rounded-lg border border-teal-700 px-3.5 text-sm font-semibold text-teal-800 transition hover:bg-teal-700 hover:text-white"
             >
               Đăng ký
@@ -100,9 +106,11 @@ interface ScheduleCalendarProps {
   schedules: LichTiemChungResponse[];
   vaccines: VacXinResponse[];
   registerHref: string;
+  /** Khi có, nút "Đăng ký" gửi kèm mã đợt tiêm qua tham số này để điền sẵn form. */
+  scheduleParam?: string;
 }
 
-export function ScheduleCalendar({ schedules, vaccines, registerHref }: ScheduleCalendarProps) {
+export function ScheduleCalendar({ schedules, vaccines, registerHref, scheduleParam }: ScheduleCalendarProps) {
   const today = useTodayIso();
   const [selected, setSelected] = useState("");
   const [viewMonth, setViewMonth] = useState("");
@@ -242,7 +250,7 @@ export function ScheduleCalendar({ schedules, vaccines, registerHref }: Schedule
         {daySessions.length > 0 ? (
           <ul className="mt-4 grid gap-5 xl:grid-cols-2">
             {daySessions.map((s) => (
-              <SessionCard key={s.maLichTiem} s={s} registerHref={registerHref} />
+              <SessionCard key={s.maLichTiem} s={s} registerHref={registerHref} scheduleParam={scheduleParam} />
             ))}
           </ul>
         ) : (
