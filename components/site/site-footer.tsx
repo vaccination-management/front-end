@@ -7,7 +7,7 @@ const columns = [
   {
     title: "Dịch vụ",
     links: [
-      { label: "Danh mục vắc xin", href: "/#vac-xin" },
+      { label: "Danh mục vắc xin", href: "/vaccines" },
       { label: "Lịch tiêm chủng", href: "/#lich-tiem" },
       { label: "Thông tin dịch bệnh", href: "/#dich-benh" },
       { label: "Hỏi đáp – Tư vấn", href: "/#hoi-dap" },

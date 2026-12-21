@@ -257,6 +257,7 @@ function vaccine(
   doTuoiTiemChung: string,
   giaBan: number,
   soLuongTon: number,
+  details: Partial<Pick<VacXinResponse, "soGiayPhep" | "hamLuong" | "dieuKienBaoQuan">> = {},
 ): VacXinResponse {
   return {
     maVacXin,
@@ -266,22 +267,25 @@ function vaccine(
     soGiayPhep: null,
     nuocSanXuat,
     hamLuong: "0,5 ml",
-    dieuKienBaoQuan: "2 – 8°C",
+    dieuKienBaoQuan: "Bảo quản lạnh 2 – 8°C, không để đông băng",
     doTuoiTiemChung,
     giaBan,
     donViTinh: "Liều",
     soLuongTon,
     tinhTrang: soLuongTon > 0 ? "CON_HANG" : "HET_HANG",
+    ...details,
   };
 }
 
 export const mockVaccines: VacXinResponse[] = [
-  vaccine(3, "Vaxigrip Tetra", "Cúm mùa", "Vắc xin bất hoạt", "Pháp", "Từ 6 tháng tuổi", 356_000, 320),
-  vaccine(7, "Hexaxim", "Bạch hầu, ho gà, uốn ván, bại liệt, Hib, viêm gan B", "Vắc xin phối hợp 6 trong 1", "Pháp", "2 – 24 tháng tuổi", 1_015_000, 85),
-  vaccine(11, "Gardasil 9", "Ung thư cổ tử cung & bệnh do HPV", "Vắc xin tái tổ hợp", "Mỹ", "9 – 45 tuổi", 2_950_000, 64),
-  vaccine(15, "Qdenga", "Sốt xuất huyết", "Vắc xin sống giảm độc lực", "Đức", "Từ 4 tuổi", 1_390_000, 140),
-  vaccine(19, "Prevenar 13", "Phế cầu khuẩn", "Vắc xin cộng hợp", "Bỉ", "Từ 6 tuần tuổi", 1_190_000, 0),
-  vaccine(23, "MMR II", "Sởi, quai bị, rubella", "Vắc xin sống giảm độc lực", "Mỹ", "Từ 12 tháng tuổi", 445_000, 210),
+  vaccine(3, "Vaxigrip Tetra", "Cúm mùa", "Vắc xin bất hoạt", "Pháp", "Từ 6 tháng tuổi", 356_000, 320, { soGiayPhep: "QLVX-1048-17" }),
+  vaccine(7, "Hexaxim", "Bạch hầu, ho gà, uốn ván, bại liệt, Hib, viêm gan B", "Vắc xin phối hợp 6 trong 1", "Pháp", "2 – 24 tháng tuổi", 1_015_000, 85, { soGiayPhep: "QLVX-0977-16" }),
+  vaccine(11, "Gardasil 9", "Ung thư cổ tử cung & bệnh do HPV", "Vắc xin tái tổ hợp", "Mỹ", "9 – 45 tuổi", 2_950_000, 64, { soGiayPhep: "QLVX-1201-23" }),
+  vaccine(15, "Qdenga", "Sốt xuất huyết", "Vắc xin sống giảm độc lực", "Đức", "Từ 4 tuổi", 1_390_000, 140, { soGiayPhep: "QLVX-1307-24", dieuKienBaoQuan: "Bảo quản lạnh 2 – 8°C, tránh ánh sáng" }),
+  vaccine(19, "Prevenar 13", "Phế cầu khuẩn", "Vắc xin cộng hợp", "Bỉ", "Từ 6 tuần tuổi", 1_190_000, 0, { soGiayPhep: "QLVX-0842-14" }),
+  vaccine(23, "MMR II", "Sởi, quai bị, rubella", "Vắc xin sống giảm độc lực", "Mỹ", "Từ 12 tháng tuổi", 445_000, 210, { soGiayPhep: "QLVX-0715-12" }),
+  vaccine(27, "Engerix-B", "Viêm gan B", "Vắc xin tái tổ hợp", "Bỉ", "Người lớn trên 20 tuổi", 220_000, 150, { soGiayPhep: "QLVX-0533-10", hamLuong: "1 ml" }),
+  vaccine(31, "BCG", "Lao", "Vắc xin sống giảm độc lực", "Việt Nam", "Trẻ sơ sinh", 160_000, 500, { soGiayPhep: "QLVX-0201-08", hamLuong: "0,1 ml" }),
 ];
 
 export const mockFaqs: CauHoiThuongGapResponse[] = [

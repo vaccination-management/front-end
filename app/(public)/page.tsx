@@ -288,7 +288,7 @@ export default function PublicHomePage() {
             }
           />
           <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {mockVaccines.map((v) => {
+            {mockVaccines.slice(0, 6).map((v) => {
               const available = v.tinhTrang === "CON_HANG";
               return (
                 <li key={v.maVacXin} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -307,7 +307,9 @@ export default function PublicHomePage() {
                       {available ? "Còn vắc xin" : "Tạm hết"}
                     </span>
                   </div>
-                  <p className="mt-4 text-lg font-semibold text-slate-900">{v.tenVacXin}</p>
+                  <Link href={`/vaccines/${v.maVacXin}`} className="mt-4 text-lg font-semibold text-slate-900 hover:text-teal-700">
+                    {v.tenVacXin}
+                  </Link>
                   <p className="mt-1 text-sm text-slate-600">Phòng bệnh: {v.phongTriBenh}</p>
                   <dl className="mb-5 mt-4 grid grid-cols-2 gap-3 text-sm">
                     <div>
