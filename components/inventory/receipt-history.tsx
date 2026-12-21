@@ -12,6 +12,7 @@ import {
 import { formatCurrency, formatDateTime, formatNumber, RECEIPT_TYPE } from "@/lib/format";
 import type { LoaiPhieu, PhieuNhapXuatKhoResponse } from "@/lib/types";
 import { useDefaultToday, useTodayIso } from "@/lib/use-today";
+import { ReceiptDetailDialog } from "./receipt-detail-dialog";
 import { ReceiptTypeBadge } from "./stock-badges";
 
 interface Filters {
@@ -22,6 +23,8 @@ interface Filters {
 
 export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoResponse[] }) {
   const [filters, setFilters] = useState<Filters>({ loaiPhieu: "", tuNgay: "", denNgay: "" });
+  const [selected, setSelected] = useState<PhieuNhapXuatKhoResponse | null>(null);
+  const closeDetail = useCallback(() => setSelected(null), []);
   const today = useTodayIso();
   const setFilter = useCallback(
     <K extends keyof Filters>(field: K, value: Filters[K]) => setFilters((prev) => ({ ...prev, [field]: value })),
@@ -98,7 +101,7 @@ export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoRespons
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] text-left text-sm">
+          <table className="w-full min-w-[1040px] text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/60 text-xs uppercase tracking-wide text-slate-500">
                 <th className="px-5 py-3 font-semibold">Mã phiếu</th>
@@ -109,7 +112,8 @@ export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoRespons
                 <th className="px-3 py-3 text-right font-semibold">Đơn giá</th>
                 <th className="px-3 py-3 text-right font-semibold">Thành tiền</th>
                 <th className="px-3 py-3 text-right font-semibold">Tồn sau phiếu</th>
-                <th className="px-5 py-3 font-semibold">Người thực hiện</th>
+                <th className="px-3 py-3 font-semibold">Người thực hiện</th>
+                <th className="px-5 py-3 text-right font-semibold">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -137,7 +141,18 @@ export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoRespons
                     {r.thanhTien != null ? formatCurrency(r.thanhTien) : "—"}
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums text-slate-700">{formatNumber(r.soLuongTonHienTai)}</td>
-                  <td className="px-5 py-3 text-slate-700">{r.tenNhanVien ?? "—"}</td>
+                  <td className="px-3 py-3 text-slate-700">{r.tenNhanVien ?? "—"}</td>
+                  <td className="px-5 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(r)}
+                      className="inline-flex size-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+                      title="Xem chi tiết phiếu"
+                    >
+                      <Icon name="eye" className="size-4" />
+                      <span className="sr-only">Xem chi tiết phiếu PK-{r.maPhieuKho}</span>
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -153,6 +168,8 @@ export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoRespons
           </div>
         )}
       </section>
+
+      <ReceiptDetailDialog receipt={selected} onClose={closeDetail} />
     </div>
   );
 }

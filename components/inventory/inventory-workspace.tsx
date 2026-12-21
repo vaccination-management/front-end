@@ -6,10 +6,11 @@ import type { StockResult } from "@/lib/mock-api";
 import type { KhoVacXinResponse, PhieuNhapXuatKhoResponse, VacXinResponse } from "@/lib/types";
 import { ExportPanel } from "./export-panel";
 import { ImportPanel } from "./import-panel";
+import { LotEditPanel } from "./lot-edit-panel";
 import { ReceiptHistory } from "./receipt-history";
 import { StockOverview } from "./stock-overview";
 
-type Tab = "overview" | "import" | "export" | "history";
+type Tab = "overview" | "import" | "export" | "history" | "edit";
 
 const tabs: { id: Tab; label: string; icon: IconName }[] = [
   { id: "overview", label: "Tình hình kho", icon: "package" },
@@ -22,10 +23,20 @@ interface InventoryWorkspaceProps {
   lots: KhoVacXinResponse[];
   receipts: PhieuNhapXuatKhoResponse[];
   vaccines: VacXinResponse[];
+  canEditLots: boolean;
+  canDeleteLots: boolean;
 }
 
-export function InventoryWorkspace({ lots: initialLots, receipts: initialReceipts, vaccines }: InventoryWorkspaceProps) {
+export function InventoryWorkspace({
+  lots: initialLots,
+  receipts: initialReceipts,
+  vaccines,
+  canEditLots,
+  canDeleteLots,
+}: InventoryWorkspaceProps) {
   const [tab, setTab] = useState<Tab>("overview");
+  const [editingLot, setEditingLot] = useState<KhoVacXinResponse | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [lots, setLots] = useState(initialLots);
   const [receipts, setReceipts] = useState(initialReceipts);
   const [exportLotId, setExportLotId] = useState<number | null>(null);
@@ -34,6 +45,17 @@ export function InventoryWorkspace({ lots: initialLots, receipts: initialReceipt
   function applyResult({ lot, receipt }: StockResult) {
     setLots((prev) => (prev.some((l) => l.maLoKho === lot.maLoKho) ? prev.map((l) => (l.maLoKho === lot.maLoKho ? lot : l)) : [lot, ...prev]));
     setReceipts((prev) => [receipt, ...prev]);
+  }
+
+  function openEdit(lot: KhoVacXinResponse) {
+    setNotice(null);
+    setEditingLot(lot);
+    setTab("edit");
+  }
+
+  function handleDeleted(lot: KhoVacXinResponse) {
+    setLots((prev) => prev.filter((l) => l.maLoKho !== lot.maLoKho));
+    setNotice(`Đã xóa lô ${lot.soLo} của ${lot.tenVacXin}.`);
   }
 
   function openExport(maLoKho: number | null) {
@@ -53,7 +75,11 @@ export function InventoryWorkspace({ lots: initialLots, receipts: initialReceipt
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => (t.id === "export" ? openExport(null) : setTab(t.id))}
+              onClick={() => {
+                setNotice(null);
+                if (t.id === "export") openExport(null);
+                else setTab(t.id);
+              }}
               className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
                 active ? "bg-teal-700 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
               }`}
@@ -66,7 +92,26 @@ export function InventoryWorkspace({ lots: initialLots, receipts: initialReceipt
       </div>
 
       <div role="tabpanel">
-        {tab === "overview" && <StockOverview lots={lots} onExport={openExport} />}
+        {tab === "overview" && (
+          <StockOverview
+            lots={lots}
+            canEdit={canEditLots}
+            canDelete={canDeleteLots}
+            notice={notice}
+            onExport={openExport}
+            onEdit={openEdit}
+            onDeleted={handleDeleted}
+          />
+        )}
+        {tab === "edit" && editingLot && (
+          <LotEditPanel
+            key={editingLot.maLoKho}
+            lot={editingLot}
+            lots={lots}
+            onSaved={(lot) => setLots((prev) => prev.map((l) => (l.maLoKho === lot.maLoKho ? lot : l)))}
+            onBack={() => setTab("overview")}
+          />
+        )}
         {tab === "import" && (
           <ImportPanel vaccines={vaccines} lots={lots} onImported={applyResult} onBack={() => setTab("overview")} />
         )}

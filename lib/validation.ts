@@ -269,6 +269,7 @@ export const fieldRules = {
   ],
   receivedDate: <T>() => [rules.notFutureDate<T>(MESSAGES.receivedDateNotFuture)],
   expiryDate: <T>() => [rules.required<T>(MESSAGES.expiryRequired), rules.afterToday<T>(MESSAGES.expiryTooSoon)],
+  lotExpiryDate: <T>() => [rules.required<T>(MESSAGES.expiryRequired)],
   stockQuantity: <T>() => [
     rules.required<T>(MESSAGES.stockQuantityRequired),
     rules.positiveInteger<T>(MESSAGES.stockQuantityPositive),
