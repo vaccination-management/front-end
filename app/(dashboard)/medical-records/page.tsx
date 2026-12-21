@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/dashboard/page-header";
+import Link from "next/link";
+import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
+import { Icon } from "@/components/icon";
 import { RecordSearch } from "@/components/medical/record-search";
 import { mockMedicalRecords } from "@/lib/mock-medical";
 
@@ -13,6 +15,12 @@ export default function MedicalRecordsPage() {
       <PageHeader
         title="Hồ sơ bệnh án"
         description="Tra cứu hồ sơ theo ID bệnh nhân, xem lịch sử tiêm, cập nhật hồ sơ và kê đơn vắc xin."
+        actions={
+          <Link href="/medical-records/new" className={primaryLinkClass}>
+            <Icon name="plus" className="size-4" />
+            Lập hồ sơ
+          </Link>
+        }
       />
       <RecordSearch records={mockMedicalRecords} />
     </div>

@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icon";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FormSuccess } from "@/components/ui/form-field";
 import { formatAge, formatDate, formatDateTime, GENDER_LABELS, RECORD_TYPE } from "@/lib/format";
-import { computeNextDoses } from "@/lib/mock-medical";
+import { computeNextDoses, mockDeleteVaccinationHistory } from "@/lib/mock-medical";
 import type { HoSoBenhAnResponse, LichSuTiemKeDonResponse, LoaiBanGhi, NguoiDungResponse } from "@/lib/types";
 import { useNowIsoDateTime, useTodayIso } from "@/lib/use-today";
 
@@ -43,16 +45,41 @@ const historyFilters: { value: HistoryFilter; label: string }[] = [
   { value: "KE_DON", label: "Kê đơn" },
 ];
 
+const iconButton =
+  "inline-flex size-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
+
 interface RecordDetailProps {
   record: HoSoBenhAnResponse;
   patient: NguoiDungResponse | null;
   histories: LichSuTiemKeDonResponse[];
+  canDeleteHistory: boolean;
 }
 
-export function RecordDetail({ record, patient, histories }: RecordDetailProps) {
+export function RecordDetail({ record, patient, histories: initialHistories, canDeleteHistory }: RecordDetailProps) {
   const today = useTodayIso();
   const now = useNowIsoDateTime();
   const [filter, setFilter] = useState<HistoryFilter>("ALL");
+  const [histories, setHistories] = useState(initialHistories);
+  const [pendingDelete, setPendingDelete] = useState<LichSuTiemKeDonResponse | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const closeDialog = useCallback(() => setPendingDelete(null), []);
+
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    setDeleteError(null);
+    const result = await mockDeleteVaccinationHistory(pendingDelete);
+    setDeleting(false);
+    if (!result.ok) {
+      setDeleteError(result.error.message);
+      return;
+    }
+    setHistories((prev) => prev.filter((h) => h.maChiTiet !== pendingDelete.maChiTiet));
+    setNotice(`Đã xóa bản ghi ${RECORD_TYPE[pendingDelete.loaiBanGhi].label.toLowerCase()} ${pendingDelete.tenVacXin}.`);
+    setPendingDelete(null);
+  }
   const nextDoses = computeNextDoses(histories);
   const sorted = [...histories].sort((a, b) => b.thoiGianTiem.localeCompare(a.thoiGianTiem));
   const visible = filter === "ALL" ? sorted : sorted.filter((h) => h.loaiBanGhi === filter);
@@ -154,6 +181,8 @@ export function RecordDetail({ record, patient, histories }: RecordDetailProps) 
         )}
       </Card>
 
+      <FormSuccess message={notice} />
+
       <Card
         title="Lịch sử tiêm & kê đơn"
         description={`${histories.length} bản ghi`}
@@ -176,7 +205,7 @@ export function RecordDetail({ record, patient, histories }: RecordDetailProps) 
         }
       >
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] text-left text-sm">
+          <table className="w-full min-w-[1060px] text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/60 text-xs uppercase tracking-wide text-slate-500">
                 <th className="px-5 py-3 font-semibold">Loại</th>
@@ -185,7 +214,8 @@ export function RecordDetail({ record, patient, histories }: RecordDetailProps) 
                 <th className="px-3 py-3 font-semibold">Liều lượng / số lô</th>
                 <th className="px-3 py-3 font-semibold">Phản ứng sau tiêm</th>
                 <th className="px-3 py-3 font-semibold">Hẹn mũi tiếp</th>
-                <th className="px-5 py-3 font-semibold">Thực hiện</th>
+                <th className="px-3 py-3 font-semibold">Thực hiện</th>
+                <th className="px-5 py-3 text-right font-semibold">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -212,9 +242,41 @@ export function RecordDetail({ record, patient, histories }: RecordDetailProps) 
                   <td className="whitespace-nowrap px-3 py-3 tabular-nums text-slate-700">
                     {h.thoiGianTiemTiepTheo ? formatDateTime(h.thoiGianTiemTiepTheo) : "—"}
                   </td>
-                  <td className="px-5 py-3 text-slate-700">
+                  <td className="px-3 py-3 text-slate-700">
                     {h.tenNhanVien ?? "—"}
                     {h.diaDiem && <p className="text-xs text-slate-500">{h.diaDiem}</p>}
+                  </td>
+                  <td className="px-5 py-3">
+                    <div className="flex justify-end gap-1">
+                      <Link
+                        href={`/medical-records/${record.maHoSo}/histories/${h.maChiTiet}/edit`}
+                        className={iconButton}
+                        title="Sửa bản ghi"
+                      >
+                        <Icon name="pencil" className="size-4" />
+                        <span className="sr-only">Sửa bản ghi</span>
+                      </Link>
+                      {canDeleteHistory && (
+                        <button
+                          type="button"
+                          className={`${iconButton} hover:bg-rose-50 hover:text-rose-600`}
+                          disabled={h.maLoKho != null}
+                          title={
+                            h.maLoKho != null
+                              ? `Mũi tiêm đã xuất kho từ lô ${h.soLo}, không thể xóa`
+                              : "Xóa bản ghi"
+                          }
+                          onClick={() => {
+                            setNotice(null);
+                            setDeleteError(null);
+                            setPendingDelete(h);
+                          }}
+                        >
+                          <Icon name="trash" className="size-4" />
+                          <span className="sr-only">Xóa bản ghi</span>
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -225,6 +287,22 @@ export function RecordDetail({ record, patient, histories }: RecordDetailProps) 
           <p className="px-5 py-10 text-center text-sm text-slate-500">Chưa có bản ghi nào.</p>
         )}
       </Card>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Xóa bản ghi?"
+        confirmLabel="Xóa bản ghi"
+        loading={deleting}
+        error={deleteError}
+        onConfirm={confirmDelete}
+        onClose={closeDialog}
+      >
+        <p>
+          Bản ghi {pendingDelete && RECORD_TYPE[pendingDelete.loaiBanGhi].label.toLowerCase()}{" "}
+          <strong>{pendingDelete?.tenVacXin}</strong> lúc {formatDateTime(pendingDelete?.thoiGianTiem)} sẽ bị xóa khỏi
+          hồ sơ. Lịch hẹn mũi tiếp theo của bản ghi này (nếu có) cũng không còn được nhắc.
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }
