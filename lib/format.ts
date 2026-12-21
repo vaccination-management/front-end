@@ -1,4 +1,4 @@
-import type { GioiTinh, TrangThaiDangKy, TrangThaiTaiKhoan, VaiTro } from "./types";
+import type { GioiTinh, LoaiPhieu, TinhTrangLoKho, TrangThaiDangKy, TrangThaiTaiKhoan, VaiTro } from "./types";
 
 export const GENDER_LABELS: Record<GioiTinh, string> = {
   NAM: "Nam",
@@ -9,6 +9,17 @@ export const GENDER_LABELS: Record<GioiTinh, string> = {
 export const ACCOUNT_STATUS: Record<TrangThaiTaiKhoan, { label: string; className: string }> = {
   HOAT_DONG: { label: "Đang hoạt động", className: "bg-emerald-50 text-emerald-700 ring-emerald-600/20" },
   BI_KHOA: { label: "Đã bị khóa", className: "bg-rose-50 text-rose-700 ring-rose-600/20" },
+};
+
+export const LOT_STATUS: Record<TinhTrangLoKho, { label: string; className: string }> = {
+  CON_HANG: { label: "Còn hàng", className: "bg-emerald-50 text-emerald-700 ring-emerald-600/20" },
+  HET_HANG: { label: "Hết hàng", className: "bg-slate-100 text-slate-600 ring-slate-500/20" },
+  HET_HAN: { label: "Hết hạn", className: "bg-rose-50 text-rose-700 ring-rose-600/20" },
+};
+
+export const RECEIPT_TYPE: Record<LoaiPhieu, { label: string; className: string }> = {
+  NHAP: { label: "Nhập kho", className: "bg-teal-50 text-teal-800 ring-teal-600/20" },
+  XUAT: { label: "Xuất kho", className: "bg-amber-50 text-amber-800 ring-amber-600/20" },
 };
 
 export const ROLE_BADGE: Record<VaiTro, string> = {

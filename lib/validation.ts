@@ -247,6 +247,11 @@ export const fieldRules = {
   ],
   importPrice: <T>() => [rules.required<T>(MESSAGES.importPriceRequired)],
   lot: <T>() => [rules.required<T>(MESSAGES.lotRequired)],
+  exportQuantity: <T>(remaining: (values: T) => number | null) => [
+    rules.required<T>(MESSAGES.stockQuantityRequired),
+    rules.positiveInteger<T>(MESSAGES.exportQuantityPositive),
+    rules.maxNumber<T>(remaining, MESSAGES.exportExceedsStock),
+  ],
   currentPassword: <T>() => [rules.required<T>(MESSAGES.currentPasswordRequired)],
   newPassword: <T>(currentField: keyof T) => [
     ...fieldRules.password<T>("Mật khẩu mới"),

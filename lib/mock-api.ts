@@ -1,6 +1,10 @@
 import type {
   ApiErrorResponse,
   ChangePasswordRequest,
+  ExportStockRequest,
+  ImportStockRequest,
+  KhoVacXinResponse,
+  PhieuNhapXuatKhoResponse,
   CreateEmployeeRequest,
   NhanVienResponse,
   LichTiemChungRequest,
@@ -14,7 +18,8 @@ import type {
   ResetPasswordRequest,
   TaiKhoanResponse,
 } from "./types";
-import { mockEmployees, mockRoles, mockSchedules, mockVaccines } from "./mock-data";
+import { mockEmployees, mockRoles, mockSchedules, mockStaffDetail, mockVaccines } from "./mock-data";
+import { nowIsoDateTime } from "./validation";
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiErrorResponse };
 
@@ -201,6 +206,107 @@ export async function mockCreateEmployee(request: CreateEmployeeRequest): Promis
       cmnd: request.cmnd,
       diaChi: request.diaChi,
       moTa: request.moTa,
+    },
+  };
+}
+
+export interface StockResult {
+  receipt: PhieuNhapXuatKhoResponse;
+  lot: KhoVacXinResponse;
+}
+
+let nextReceiptId = 319;
+let nextLotId = 18;
+
+export async function mockImportStock(
+  request: ImportStockRequest,
+  idempotencyKey: string,
+  lots: KhoVacXinResponse[],
+): Promise<ApiResult<StockResult>> {
+  void idempotencyKey;
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  const path = "/api/v1/stock-receipts/import";
+  const existing = lots.find(
+    (l) => l.maVacXin === request.maVacXin && l.soLo.toLowerCase() === request.soLo.toLowerCase(),
+  );
+  if (existing && existing.hanSuDung !== request.hanSuDung)
+    return conflict(
+      `Lô ${existing.soLo} đã có trong kho với hạn sử dụng ${existing.hanSuDung}, không khớp với hạn sử dụng nhập vào`,
+      path,
+    );
+  const vaccine = mockVaccines.find((v) => v.maVacXin === request.maVacXin);
+  const lot: KhoVacXinResponse = existing
+    ? { ...existing, soLuongTon: existing.soLuongTon + request.soLuong, tinhTrang: "CON_HANG" }
+    : {
+        maLoKho: nextLotId++,
+        maVacXin: request.maVacXin,
+        tenVacXin: vaccine?.tenVacXin ?? "",
+        loaiVacXin: vaccine?.loaiVacXin ?? null,
+        nuocSanXuat: vaccine?.nuocSanXuat ?? null,
+        doTuoiTiemChung: vaccine?.doTuoiTiemChung ?? null,
+        soLo: request.soLo,
+        ngayNhan: request.ngayNhan,
+        hanSuDung: request.hanSuDung,
+        soLuongTon: request.soLuong,
+        tinhTrang: "CON_HANG",
+      };
+  return {
+    ok: true,
+    data: {
+      lot,
+      receipt: {
+        maPhieuKho: nextReceiptId++,
+        loaiPhieu: "NHAP",
+        ngayThucHien: `${nowIsoDateTime()}:00`,
+        soLuong: request.soLuong,
+        donGiaNhap: request.donGiaNhap,
+        thanhTien: request.donGiaNhap * request.soLuong,
+        maLoKho: lot.maLoKho,
+        soLo: lot.soLo,
+        maVacXin: lot.maVacXin,
+        tenVacXin: lot.tenVacXin,
+        soLuongTonHienTai: lot.soLuongTon,
+        maNhanVien: mockStaffDetail.maNhanVien,
+        tenNhanVien: mockStaffDetail.hoTen,
+      },
+    },
+  };
+}
+
+export async function mockExportStock(
+  request: ExportStockRequest,
+  idempotencyKey: string,
+  lots: KhoVacXinResponse[],
+): Promise<ApiResult<StockResult>> {
+  void idempotencyKey;
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  const path = "/api/v1/stock-receipts/export";
+  const existing = lots.find((l) => l.maLoKho === request.maLoKho);
+  if (!existing) return conflict("Không tìm thấy lô vắc xin", path);
+  if (existing.tinhTrang === "HET_HAN") return conflict(`Lô ${existing.soLo} đã hết hạn sử dụng`, path);
+  if (request.soLuong > existing.soLuongTon)
+    return conflict(`Số lượng vắc xin trong lô không đủ (còn ${existing.soLuongTon})`, path);
+  const remaining = existing.soLuongTon - request.soLuong;
+  const lot: KhoVacXinResponse = { ...existing, soLuongTon: remaining, tinhTrang: remaining > 0 ? "CON_HANG" : "HET_HANG" };
+  return {
+    ok: true,
+    data: {
+      lot,
+      receipt: {
+        maPhieuKho: nextReceiptId++,
+        loaiPhieu: "XUAT",
+        ngayThucHien: `${nowIsoDateTime()}:00`,
+        soLuong: request.soLuong,
+        donGiaNhap: null,
+        thanhTien: null,
+        maLoKho: lot.maLoKho,
+        soLo: lot.soLo,
+        maVacXin: lot.maVacXin,
+        tenVacXin: lot.tenVacXin,
+        soLuongTonHienTai: lot.soLuongTon,
+        maNhanVien: mockStaffDetail.maNhanVien,
+        tenNhanVien: mockStaffDetail.hoTen,
+      },
     },
   };
 }
