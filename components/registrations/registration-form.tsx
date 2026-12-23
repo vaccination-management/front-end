@@ -15,8 +15,9 @@ import {
 } from "@/components/ui/form-field";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { dosesRule, REGISTRATION_MESSAGES } from "@/lib/registration-rules";
+import { createMyRegistrationAction } from "@/lib/api/customer-actions";
 import { mockCreateRegistration, upcomingSchedulesFor } from "@/lib/registrations";
-import type { DangKyTiemResponse, NguoiDungResponse, VacXinResponse } from "@/lib/types";
+import type { DangKyTiemResponse, LichTiemChungResponse, NguoiDungResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useNowIsoDateTime } from "@/lib/use-today";
 import { fieldRules, rules, type Schema } from "@/lib/validation";
@@ -58,8 +59,8 @@ type RegistrationFormProps =
     }
   | {
       mode: "customer";
-      selfCustomerId: number;
       vaccines: VacXinResponse[];
+      schedules: LichTiemChungResponse[];
       existing: DangKyTiemResponse[];
       initialVaccineId?: number;
       initialScheduleId?: number;
@@ -92,7 +93,13 @@ export function RegistrationForm(props: RegistrationFormProps) {
   }, [customers, customerQuery]);
 
   const vaccine = vaccines.find((v) => String(v.maVacXin) === values.maVacXin);
-  const schedules = vaccine ? upcomingSchedulesFor(vaccine.maVacXin, now) : [];
+  const schedules = !vaccine
+    ? []
+    : props.mode === "customer"
+      ? props.schedules
+          .filter((s) => s.maVacXin === vaccine.maVacXin && (!now || s.thoiGianTiem.slice(0, 16) > now))
+          .sort((a, b) => a.thoiGianTiem.localeCompare(b.thoiGianTiem))
+      : upcomingSchedulesFor(vaccine.maVacXin, now);
   const doses = Number(values.soLuong) || 0;
   const total = vaccine?.giaBan != null ? vaccine.giaBan * doses : null;
 
@@ -100,16 +107,14 @@ export function RegistrationForm(props: RegistrationFormProps) {
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockCreateRegistration(
-      {
-        maNguoiDung: isCustomer ? null : Number(values.maNguoiDung),
-        maVacXin: Number(values.maVacXin),
-        maLichTiem: values.maLichTiem ? Number(values.maLichTiem) : null,
-        soLuong: Number(values.soLuong),
-      },
-      existing,
-      props.mode === "customer" ? props.selfCustomerId : undefined,
-    );
+    const request = {
+      maVacXin: Number(values.maVacXin),
+      maLichTiem: values.maLichTiem ? Number(values.maLichTiem) : null,
+      soLuong: Number(values.soLuong),
+    };
+    const result = isCustomer
+      ? await createMyRegistrationAction(request)
+      : await mockCreateRegistration({ ...request, maNguoiDung: Number(values.maNguoiDung) }, existing);
     setSubmitting(false);
     if (result.ok) {
       setCreated(result.data);

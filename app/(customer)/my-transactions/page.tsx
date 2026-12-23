@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/format";
-import { myTransactions } from "@/lib/my-transactions";
+import { getMyTransactions } from "@/lib/api/customer";
 
 export const metadata: Metadata = {
   title: "Giao dịch của tôi",
 };
 
-export default function MyTransactionsPage() {
-  const transactions = myTransactions();
+export default async function MyTransactionsPage() {
+  const transactions = await getMyTransactions();
   const total = transactions.reduce((sum, t) => sum + t.gia, 0);
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">

@@ -3,14 +3,14 @@ import Link from "next/link";
 import { primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { formatDateTime } from "@/lib/format";
-import { myReactions } from "@/lib/my-reactions";
+import { getMyReactions } from "@/lib/api/customer";
 
 export const metadata: Metadata = {
   title: "Phản ứng sau tiêm",
 };
 
-export default function MyReactionsPage() {
-  const reactions = myReactions();
+export default async function MyReactionsPage() {
+  const reactions = await getMyReactions();
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-slate-500">

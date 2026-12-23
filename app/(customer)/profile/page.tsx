@@ -4,11 +4,7 @@ import { Icon } from "@/components/icon";
 import { ChangePasswordCard } from "@/components/profile/change-password-card";
 import { MedicalRecordCard, NextDosesCard } from "@/components/profile/health-cards";
 import { ProfileOverview } from "@/components/profile/profile-overview";
-import {
-  mockMedicalRecord,
-  mockNextDoses,
-  mockVaccinationHistory,
-} from "@/lib/mock-data";
+import { getMyHistories, getMyMedicalRecord, getMyNextDoses } from "@/lib/api/customer";
 import { requireCustomer } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -17,6 +13,8 @@ export const metadata: Metadata = {
 
 export default async function CustomerProfilePage() {
   const account = await requireCustomer();
+  const [doses, record] = await Promise.all([getMyNextDoses(), getMyMedicalRecord()]);
+  const histories = await getMyHistories(record);
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-slate-500">
@@ -39,8 +37,8 @@ export default async function CustomerProfilePage() {
           <ChangePasswordCard />
         </div>
         <div className="min-w-0 space-y-6">
-          <NextDosesCard doses={mockNextDoses} />
-          <MedicalRecordCard record={mockMedicalRecord} histories={mockVaccinationHistory} />
+          <NextDosesCard doses={doses} />
+          <MedicalRecordCard record={record} histories={histories} />
           <Link
             href="/my-transactions"
             className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm transition hover:border-teal-300 hover:bg-teal-50/40"

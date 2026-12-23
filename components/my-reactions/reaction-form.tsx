@@ -18,7 +18,8 @@ import {
 } from "@/components/ui/form-field";
 import type { PhanHoiSauTiemResponse } from "@/lib/feedback";
 import { formatDateTime } from "@/lib/format";
-import { mockSubmitReaction, REACTION_LIMITS, REACTION_MESSAGES, reactionRules } from "@/lib/my-reactions";
+import { submitReactionAction } from "@/lib/api/customer-actions";
+import { REACTION_LIMITS, REACTION_MESSAGES, reactionRules } from "@/lib/my-reactions";
 import { siteConfig } from "@/lib/site";
 import type { LichSuTiemKeDonResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
@@ -80,7 +81,7 @@ export function ReactionForm({ shots, vaccines, reportedCount }: ReactionFormPro
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockSubmitReaction(
+    const result = await submitReactionAction(
       atCenter
         ? {
             maChiTiet: Number(values.maChiTiet),
@@ -101,7 +102,12 @@ export function ReactionForm({ shots, vaccines, reportedCount }: ReactionFormPro
     );
     setSubmitting(false);
     if (!result.ok) {
-      form.setFormError(result.error.message);
+      const fieldErrors = Object.entries(result.error.errors ?? {}).filter(([name]) => name in values) as [
+        keyof ReactionValues,
+        string,
+      ][];
+      if (fieldErrors.length > 0) for (const [name, message] of fieldErrors) form.setFieldError(name, message);
+      else form.setFormError(result.error.message);
       return;
     }
     setSent(result.data);

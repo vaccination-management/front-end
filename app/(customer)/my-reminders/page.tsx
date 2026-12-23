@@ -3,8 +3,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { NextDosesCard } from "@/components/profile/health-cards";
 import { formatDateTime } from "@/lib/format";
-import { mockNextDoses } from "@/lib/mock-data";
-import { myReminders } from "@/lib/my-reminders";
+import { getMyNextDoses, getMyReminders } from "@/lib/api/customer";
 import { SEND_STATUS } from "@/lib/reminders";
 import { requireCustomer } from "@/lib/auth/session";
 
@@ -14,7 +13,7 @@ export const metadata: Metadata = {
 
 export default async function MyRemindersPage() {
   const account = await requireCustomer();
-  const reminders = myReminders();
+  const [reminders, doses] = await Promise.all([getMyReminders(), getMyNextDoses()]);
   const upcoming = reminders.filter((r) => r.trangThaiGui === "CHO_GUI");
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
@@ -104,7 +103,7 @@ export default async function MyRemindersPage() {
         </div>
 
         <div className="min-w-0">
-          <NextDosesCard doses={mockNextDoses} showReminderLink={false} />
+          <NextDosesCard doses={doses} showReminderLink={false} />
         </div>
       </div>
     </div>

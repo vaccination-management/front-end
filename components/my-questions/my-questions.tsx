@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { FormAlert, FormSuccess, SubmitButton, TextAreaField, TextField } from "@/components/ui/form-field";
 import type { ThacMacTuVanResponse } from "@/lib/consultations";
 import { formatDateTime } from "@/lib/format";
-import { mockAskMyQuestion } from "@/lib/my-questions";
+import { askQuestionAction } from "@/lib/api/customer-actions";
 import { useForm } from "@/lib/use-form";
 import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
 
@@ -45,7 +45,7 @@ export function MyQuestions({ questions: initial, accountEmail }: MyQuestionsPro
     setNotice(null);
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockAskMyQuestion({
+    const result = await askQuestionAction({
       email: values.email.trim() || null,
       noiDungCauHoi: values.noiDungCauHoi.trim(),
     });

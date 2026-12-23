@@ -3,15 +3,14 @@ import Link from "next/link";
 import { primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { MyRegistrations } from "@/components/registrations/my-registrations";
-import { mockCustomerDetail } from "@/lib/mock-data";
-import { mockRegistrations } from "@/lib/registrations";
+import { getMyRegistrations, getUpcomingSchedules } from "@/lib/api/customer";
 
 export const metadata: Metadata = {
   title: "Lịch hẹn tiêm của tôi",
 };
 
-export default function MyRegistrationsPage() {
-  const mine = mockRegistrations.filter((r) => r.maNguoiDung === mockCustomerDetail.maNguoiDung);
+export default async function MyRegistrationsPage() {
+  const [mine, schedules] = await Promise.all([getMyRegistrations(), getUpcomingSchedules()]);
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-slate-500">
@@ -33,7 +32,7 @@ export default function MyRegistrationsPage() {
           Đăng ký tiêm
         </Link>
       </div>
-      <MyRegistrations registrations={mine} />
+      <MyRegistrations registrations={mine} schedules={schedules} />
     </div>
   );
 }
