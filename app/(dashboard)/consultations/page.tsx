@@ -1,0 +1,34 @@
+import type { Metadata } from "next";
+import { ConsultationList } from "@/components/consultations/consultation-list";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { Card } from "@/components/ui/card";
+import { mockConsultations } from "@/lib/consultations";
+import { mockStaffDetail } from "@/lib/mock-data";
+
+export const metadata: Metadata = {
+  title: "Tư vấn – Hỏi đáp",
+};
+
+export default function ConsultationsPage() {
+  const canManage = ["ADMIN", "NV_HO_TRO"].includes(mockStaffDetail.tenVaiTro);
+  const unanswered = mockConsultations.filter((q) => q.noiDungTraLoi === null).length;
+  return (
+    <div className="mx-auto max-w-7xl space-y-6">
+      <PageHeader
+        title="Tư vấn – Hỏi đáp"
+        description={`Câu hỏi khách hàng gửi từ trang chủ, trả lời qua email và chọn câu hay để đưa vào mục Hỏi đáp.${
+          canManage && unanswered > 0 ? ` Còn ${unanswered} câu hỏi chưa trả lời.` : ""
+        }`}
+      />
+      {canManage ? (
+        <ConsultationList questions={mockConsultations} />
+      ) : (
+        <Card title="Không có quyền truy cập">
+          <p className="px-5 py-8 text-center text-sm text-slate-500">
+            Chỉ quản trị viên và nhân viên hỗ trợ khách hàng được trả lời câu hỏi tư vấn.
+          </p>
+        </Card>
+      )}
+    </div>
+  );
+}
