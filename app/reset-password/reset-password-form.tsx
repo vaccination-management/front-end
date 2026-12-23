@@ -8,10 +8,11 @@ import { Icon } from "@/components/icon";
 import { FormAlert, SubmitButton } from "@/components/ui/form-field";
 import { PasswordField } from "@/components/ui/password-field";
 import { PasswordStrength } from "@/components/ui/password-strength";
-import { INVALID_RESET_TOKEN, mockResetPassword } from "@/lib/mock-api";
+import { resetPasswordAction } from "@/lib/auth/actions";
+import { INVALID_RESET_TOKEN } from "@/lib/auth/messages";
 import type { ResetPasswordRequest } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
-import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
+import { fieldRules, LIMITS, MESSAGES, type Schema } from "@/lib/validation";
 
 type ResetPasswordValues = Omit<ResetPasswordRequest, "token">;
 
@@ -53,18 +54,27 @@ export function ResetPasswordForm() {
     if (!form.validate()) return;
 
     setSubmitting(true);
-    const result = await mockResetPassword({ token, ...values });
+    const result = await resetPasswordAction({ token, ...values });
     setSubmitting(false);
 
     if (result.ok) {
       setSuccessMessage(result.data.message);
       return;
     }
-    if (result.error.message === INVALID_RESET_TOKEN) {
-      setTokenError(result.error.message);
+    if (result.message === INVALID_RESET_TOKEN || result.errors?.token) {
+      setTokenError(INVALID_RESET_TOKEN);
       return;
     }
-    form.setFormError(result.error.message);
+    const { matKhauMoi, xacNhanMatKhauMoi } = result.errors ?? {};
+    if (matKhauMoi || xacNhanMatKhauMoi) {
+      form.setErrors({ matKhauMoi, xacNhanMatKhauMoi });
+      return;
+    }
+    if (result.message === MESSAGES.passwordMismatch) {
+      form.setFieldError("xacNhanMatKhauMoi", result.message);
+      return;
+    }
+    form.setFormError(result.message);
   }
 
   if (!token) return <InvalidLink message={INVALID_RESET_TOKEN} />;

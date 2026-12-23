@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { AuthResult, linkActionClass, primaryActionClass } from "@/components/auth/auth-result";
 import { FormAlert, SubmitButton, TextField } from "@/components/ui/form-field";
-import { mockForgotPassword } from "@/lib/mock-api";
+import { forgotPasswordAction } from "@/lib/auth/actions";
 import type { ForgotPasswordRequest } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { fieldRules, type Schema } from "@/lib/validation";
@@ -30,10 +30,11 @@ export function ForgotPasswordForm() {
 
   async function sendResetLink() {
     setSubmitting(true);
-    const result = await mockForgotPassword({ email: values.email.trim() });
+    const result = await forgotPasswordAction({ email: values.email.trim() });
     setSubmitting(false);
     if (!result.ok) {
-      form.setFormError(result.error.message);
+      if (result.errors?.email) form.setFieldError("email", result.errors.email);
+      else form.setFormError(result.message);
       return;
     }
     setSentMessage(result.data.message);

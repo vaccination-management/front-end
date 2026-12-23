@@ -14,9 +14,7 @@ import type {
   NguoiDungRequest,
   NguoiDungResponse,
   TaiKhoanChiTietResponse,
-  ForgotPasswordRequest,
   MessageResponse,
-  ResetPasswordRequest,
 } from "./types";
 import { mockEmployees, mockRoles, mockSchedules, mockStaffDetail, mockVaccines } from "./mock-data";
 import { nowIsoDateTime } from "./validation";
@@ -31,36 +29,6 @@ function conflict(message: string, path: string): ApiResult<never> {
     ok: false,
     error: { timestamp: new Date().toISOString(), status: 409, error: "Conflict", message, path },
   };
-}
-
-export const INVALID_RESET_TOKEN = "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn";
-
-export async function mockForgotPassword(request: ForgotPasswordRequest): Promise<ApiResult<MessageResponse>> {
-  void request;
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  return {
-    ok: true,
-    data: {
-      message: "Nếu email đã được đăng ký, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu. Vui lòng kiểm tra hộp thư.",
-    },
-  };
-}
-
-export async function mockResetPassword(request: ResetPasswordRequest): Promise<ApiResult<MessageResponse>> {
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  if (request.token === "expired") {
-    return {
-      ok: false,
-      error: {
-        timestamp: new Date().toISOString(),
-        status: 400,
-        error: "Bad Request",
-        message: INVALID_RESET_TOKEN,
-        path: "/api/v1/auth/reset-password",
-      },
-    };
-  }
-  return { ok: true, data: { message: "Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới." } };
 }
 
 function badRequest(message: string, path: string): ApiResult<never> {
