@@ -14,7 +14,7 @@ import {
   TextField,
 } from "@/components/ui/form-field";
 import { ACCOUNT_STATUS, formatDate, GENDER_LABELS, getInitials, ROLE_LABELS } from "@/lib/format";
-import { mockUpdateMyProfile } from "@/lib/mock-api";
+import { updateMyProfileAction } from "@/lib/api/customer-actions";
 import type { GioiTinh, NguoiDungRequest, TaiKhoanChiTietResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useTodayIso } from "@/lib/use-today";
@@ -141,12 +141,14 @@ export function ProfileOverview({ account: initialAccount, editable }: ProfileOv
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockUpdateMyProfile(account, toRequest(values));
+    const result = await updateMyProfileAction(toRequest(values));
     setSubmitting(false);
     if (!result.ok) {
       const serverErrors = result.error.errors;
       if (serverErrors && Object.keys(serverErrors).length > 0) {
         form.setErrors(serverErrors as Partial<Record<keyof ProfileFormValues, string>>);
+      } else if (result.error.status === 409 && result.error.message.includes("Số điện thoại")) {
+        form.setFieldError("soDienThoai", result.error.message);
       } else {
         form.setFormError(result.error.message);
       }

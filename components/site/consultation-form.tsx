@@ -2,7 +2,8 @@
 
 import { useState, type SubmitEvent } from "react";
 import { Icon } from "@/components/icon";
-import { SubmitButton, TextAreaField, TextField } from "@/components/ui/form-field";
+import { FormAlert, SubmitButton, TextAreaField, TextField } from "@/components/ui/form-field";
+import { askQuestionAction } from "@/lib/api/customer-actions";
 import type { ThacMacTuVanRequest } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
@@ -26,8 +27,20 @@ export function ConsultationForm() {
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 700));
+    const result = await askQuestionAction({
+      email: values.email.trim(),
+      noiDungCauHoi: values.noiDungCauHoi.trim(),
+    });
     setSubmitting(false);
+    if (!result.ok) {
+      const fieldErrors = Object.entries(result.error.errors ?? {}).filter(([name]) => name in values) as [
+        keyof ThacMacTuVanRequest,
+        string,
+      ][];
+      if (fieldErrors.length > 0) for (const [name, message] of fieldErrors) form.setFieldError(name, message);
+      else form.setFormError(result.error.message);
+      return;
+    }
     setSent(true);
   }
 
@@ -57,6 +70,7 @@ export function ConsultationForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <FormAlert message={form.formError} />
       <TextField
         id={form.fieldId("email")}
         label="Email nhận câu trả lời"

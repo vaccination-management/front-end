@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { PrintButton } from "@/components/my-transactions/print-button";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/format";
-import { findMyTransaction, myTransactionParams } from "@/lib/my-transactions";
+import { getMyTransactions } from "@/lib/api/customer";
 import { siteConfig } from "@/lib/site";
 import { requireCustomer } from "@/lib/auth/session";
 
@@ -12,14 +12,10 @@ export const metadata: Metadata = {
   title: "Biên lai",
 };
 
-export function generateStaticParams() {
-  return myTransactionParams();
-}
-
 export default async function MyTransactionPage({ params }: PageProps<"/my-transactions/[id]">) {
   const account = await requireCustomer();
   const { id } = await params;
-  const t = findMyTransaction(id);
+  const t = (await getMyTransactions()).find((item) => String(item.maGiaoDich) === id);
   if (!t) notFound();
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">

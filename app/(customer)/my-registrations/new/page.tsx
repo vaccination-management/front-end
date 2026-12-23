@@ -3,8 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
 import { CustomerRegistrationForm } from "@/components/registrations/customer-registration-form";
-import { mockCustomerDetail, mockVaccines } from "@/lib/mock-data";
-import { mockRegistrations } from "@/lib/registrations";
+import { getMyRegistrations, getUpcomingSchedules, getVaccines } from "@/lib/api/customer";
 
 export const metadata: Metadata = {
   title: "Đăng ký tiêm",
@@ -19,8 +18,12 @@ function FormFallback() {
   );
 }
 
-export default function CustomerNewRegistrationPage() {
-  const customerId = mockCustomerDetail.maNguoiDung ?? 0;
+export default async function CustomerNewRegistrationPage() {
+  const [vaccines, schedules, existing] = await Promise.all([
+    getVaccines(),
+    getUpcomingSchedules(),
+    getMyRegistrations(),
+  ]);
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <Link
@@ -38,9 +41,9 @@ export default function CustomerNewRegistrationPage() {
       </div>
       <Suspense fallback={<FormFallback />}>
         <CustomerRegistrationForm
-          selfCustomerId={customerId}
-          vaccines={mockVaccines}
-          existing={mockRegistrations.filter((r) => r.maNguoiDung === customerId)}
+          vaccines={vaccines}
+          schedules={schedules}
+          existing={existing}
         />
       </Suspense>
     </div>

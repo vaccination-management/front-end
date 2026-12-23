@@ -3,16 +3,16 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
 import { ReactionForm } from "@/components/my-reactions/reaction-form";
-import { mockVaccines } from "@/lib/mock-data";
-import { myReactions, myShots } from "@/lib/my-reactions";
+import { getMyReactions, getMyShots, getVaccines } from "@/lib/api/customer";
 
 export const metadata: Metadata = {
   title: "Báo phản ứng sau tiêm",
 };
 
-export default function NewReactionPage() {
+export default async function NewReactionPage() {
+  const [shots, vaccines, reactions] = await Promise.all([getMyShots(), getVaccines(), getMyReactions()]);
   const reportedCount: Record<number, number> = {};
-  for (const r of myReactions()) if (r.maChiTiet != null) reportedCount[r.maChiTiet] = (reportedCount[r.maChiTiet] ?? 0) + 1;
+  for (const r of reactions) if (r.maChiTiet != null) reportedCount[r.maChiTiet] = (reportedCount[r.maChiTiet] ?? 0) + 1;
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <Link
@@ -27,7 +27,7 @@ export default function NewReactionPage() {
         <p className="mt-1 text-sm text-slate-500">Thông tin giúp bác sĩ theo dõi sức khỏe của bạn và chất lượng từng lô vắc xin.</p>
       </div>
       <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-slate-100" aria-hidden="true" />}>
-        <ReactionForm shots={myShots()} vaccines={mockVaccines} reportedCount={reportedCount} />
+        <ReactionForm shots={shots} vaccines={vaccines} reportedCount={reportedCount} />
       </Suspense>
     </div>
   );

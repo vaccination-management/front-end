@@ -8,13 +8,9 @@ import { Icon } from "@/components/icon";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSuccess, SelectField } from "@/components/ui/form-field";
 import { formatCurrency, formatDateTime, REGISTRATION_STATUS } from "@/lib/format";
-import {
-  isActive,
-  mockCancelRegistration,
-  mockRescheduleRegistration,
-  upcomingSchedulesFor,
-} from "@/lib/registrations";
-import type { DangKyTiemResponse, TrangThaiDangKy } from "@/lib/types";
+import { cancelMyRegistrationAction, rescheduleMyRegistrationAction } from "@/lib/api/customer-actions";
+import { isActive } from "@/lib/registrations";
+import type { DangKyTiemResponse, LichTiemChungResponse, TrangThaiDangKy } from "@/lib/types";
 import { useNowIsoDateTime } from "@/lib/use-today";
 
 type StatusFilter = "ALL" | TrangThaiDangKy;
@@ -33,7 +29,12 @@ const actionButton =
 
 type Dialog = { type: "cancel" | "reschedule"; reg: DangKyTiemResponse } | null;
 
-export function MyRegistrations({ registrations: initial }: { registrations: DangKyTiemResponse[] }) {
+interface MyRegistrationsProps {
+  registrations: DangKyTiemResponse[];
+  schedules: LichTiemChungResponse[];
+}
+
+export function MyRegistrations({ registrations: initial, schedules }: MyRegistrationsProps) {
   const [registrations, setRegistrations] = useState(initial);
   const [filter, setFilter] = useState<StatusFilter>("ALL");
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -51,7 +52,14 @@ export function MyRegistrations({ registrations: initial }: { registrations: Dan
   const visible = filter === "ALL" ? registrations : registrations.filter((r) => r.trangThai === filter);
   const scheduleOptions =
     dialog?.type === "reschedule"
-      ? upcomingSchedulesFor(dialog.reg.maVacXin, now).filter((s) => s.maLichTiem !== dialog.reg.maLichTiem)
+      ? schedules
+          .filter(
+            (s) =>
+              s.maVacXin === dialog.reg.maVacXin &&
+              s.maLichTiem !== dialog.reg.maLichTiem &&
+              (!now || s.thoiGianTiem.slice(0, 16) > now),
+          )
+          .sort((a, b) => a.thoiGianTiem.localeCompare(b.thoiGianTiem))
       : [];
 
   const closeDialog = useCallback(() => {
@@ -76,8 +84,8 @@ export function MyRegistrations({ registrations: initial }: { registrations: Dan
     setBusy(true);
     const result =
       dialog.type === "cancel"
-        ? await mockCancelRegistration(dialog.reg)
-        : await mockRescheduleRegistration(dialog.reg, { maLichTiem: Number(newScheduleId) });
+        ? await cancelMyRegistrationAction(dialog.reg.maDangKy)
+        : await rescheduleMyRegistrationAction(dialog.reg.maDangKy, Number(newScheduleId));
     setBusy(false);
     if (!result.ok) {
       setDialogError(result.error.message);

@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { MyFeedback } from "@/components/my-feedback/my-feedback";
-import { feedbackTypes, myDirectorFeedbacks } from "@/lib/my-feedback";
+import { getFeedbackTypes, getMyDirectorFeedbacks } from "@/lib/api/customer";
 
 export const metadata: Metadata = {
   title: "Góp ý cho trung tâm",
 };
 
-export default function MyFeedbackPage() {
+export default async function MyFeedbackPage() {
+  const [feedbacks, types] = await Promise.all([getMyDirectorFeedbacks(), getFeedbackTypes()]);
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-slate-500">
@@ -28,7 +29,7 @@ export default function MyFeedbackPage() {
           .
         </p>
       </div>
-      <MyFeedback feedbacks={myDirectorFeedbacks()} types={feedbackTypes} />
+      <MyFeedback feedbacks={feedbacks} types={types} />
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { FormAlert, FormSuccess, SubmitButton } from "@/components/ui/form-field";
 import { PasswordField } from "@/components/ui/password-field";
 import { PasswordStrength } from "@/components/ui/password-strength";
-import { mockChangePassword } from "@/lib/mock-api";
+import { changePasswordAction } from "@/lib/api/customer-actions";
 import type { ChangePasswordRequest } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
@@ -40,11 +40,16 @@ export function ChangePasswordCard() {
     setSuccessMessage(null);
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockChangePassword(values);
+    const result = await changePasswordAction(values);
     setSubmitting(false);
     if (result.ok) {
       form.setValues(initialValues);
       setSuccessMessage(result.data.message);
+      return;
+    }
+    const fieldErrors = Object.entries(result.error.errors ?? {}) as [keyof ChangePasswordRequest, string][];
+    if (fieldErrors.length > 0) {
+      for (const [name, message] of fieldErrors) form.setFieldError(name, message);
       return;
     }
     const field = serverErrorFields[result.error.message];

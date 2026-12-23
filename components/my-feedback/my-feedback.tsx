@@ -6,7 +6,8 @@ import { Card } from "@/components/ui/card";
 import { FormAlert, FormSuccess, SelectField, SubmitButton, TextAreaField } from "@/components/ui/form-field";
 import type { LoaiPhanHoiResponse, PhanHoiCapCaoResponse } from "@/lib/feedback";
 import { formatDateTime } from "@/lib/format";
-import { MY_FEEDBACK_LIMITS, myFeedbackRules, mockSubmitDirectorFeedback } from "@/lib/my-feedback";
+import { submitDirectorFeedbackAction } from "@/lib/api/customer-actions";
+import { MY_FEEDBACK_LIMITS, myFeedbackRules } from "@/lib/my-feedback";
 import { useForm } from "@/lib/use-form";
 import type { Schema } from "@/lib/validation";
 
@@ -37,7 +38,7 @@ export function MyFeedback({ feedbacks: initial, types }: MyFeedbackProps) {
     setNotice(null);
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockSubmitDirectorFeedback({
+    const result = await submitDirectorFeedbackAction({
       maLoaiPhanHoi: Number(values.maLoaiPhanHoi),
       noiDung: values.noiDung.trim(),
     });
