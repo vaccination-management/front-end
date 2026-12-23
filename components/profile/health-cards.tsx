@@ -104,9 +104,25 @@ export function MedicalRecordCard({
                 {shot.phanUngSauTiem && (
                   <p className="mt-1 text-xs text-amber-700">Phản ứng sau tiêm: {shot.phanUngSauTiem}</p>
                 )}
+                <Link
+                  href={`/my-reactions/new?maChiTiet=${shot.maChiTiet}`}
+                  className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800"
+                >
+                  <Icon name="messageHeart" className="size-3.5" />
+                  Báo phản ứng
+                </Link>
               </li>
             ))}
           </ol>
+          <div className="border-t border-slate-100 px-5 py-3">
+            <Link
+              href="/my-reactions"
+              className="inline-flex items-center gap-1 text-sm font-medium text-teal-700 hover:text-teal-800"
+            >
+              Phản ứng sau tiêm đã báo
+              <Icon name="chevronRight" className="size-4" />
+            </Link>
+          </div>
         </>
       )}
     </Card>
