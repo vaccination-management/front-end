@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type SubmitEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { CheckboxField, FormAlert, SubmitButton, TextField } from "@/components/ui/form-field";
 import { PasswordField } from "@/components/ui/password-field";
 import { loginAction } from "@/lib/auth/actions";
@@ -25,6 +25,16 @@ export function LoginForm() {
   const { values, errors, setField } = form;
   const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const { setValues, setFormError } = form;
+
+  useEffect(
+    () => () => {
+      setValues((prev) => ({ ...prev, matKhau: "" }));
+      setFormError(null);
+      setSubmitting(false);
+    },
+    [setValues, setFormError],
+  );
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
