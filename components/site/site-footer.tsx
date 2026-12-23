@@ -11,6 +11,7 @@ const columns = [
       { label: "Lịch tiêm chủng", href: "/#lich-tiem" },
       { label: "Thông tin dịch bệnh", href: "/#dich-benh" },
       { label: "Hỏi đáp – Tư vấn", href: "/#hoi-dap" },
+      { label: "Góp ý cho trung tâm", href: "/my-feedback" },
     ],
   },
   {
