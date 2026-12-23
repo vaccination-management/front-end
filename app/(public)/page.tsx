@@ -415,6 +415,15 @@ export default function PublicHomePage() {
                 Không tìm thấy câu trả lời? Hãy để lại câu hỏi, chúng tôi sẽ phản hồi qua email.
               </p>
               <ConsultationForm />
+              <p className="mt-5 border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
+                {account ? "Đã gửi câu hỏi trước đó? " : "Đã có tài khoản? "}
+                <Link
+                  href={account ? "/my-questions" : "/login"}
+                  className="font-semibold text-teal-700 hover:text-teal-800"
+                >
+                  {account ? "Xem câu hỏi của tôi" : "Đăng nhập để xem lại câu hỏi đã gửi"}
+                </Link>
+              </p>
             </div>
           </div>
         </div>
