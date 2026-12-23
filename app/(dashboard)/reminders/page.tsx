@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
+import { Icon } from "@/components/icon";
+import { ReminderList } from "@/components/reminders/reminder-list";
+import { Card } from "@/components/ui/card";
+import { mockCustomers } from "@/lib/customers";
+import { mockStaffDetail } from "@/lib/mock-data";
+import { mockReminders } from "@/lib/reminders";
+
+export const metadata: Metadata = {
+  title: "Nhắc lịch tiêm",
+};
+
+export default function RemindersPage() {
+  const canManage = ["ADMIN", "NV_HO_TRO"].includes(mockStaffDetail.tenVaiTro);
+  return (
+    <div className="mx-auto max-w-7xl space-y-6">
+      <PageHeader
+        title="Nhắc lịch tiêm"
+        description="Email nhắc khách hàng các mũi tiêm sắp tới. Hệ thống tự tạo nhắc lịch trước 3 ngày và gửi 15 phút một lần."
+        actions={
+          canManage && (
+            <Link href="/reminders/new" className={primaryLinkClass}>
+              <Icon name="plus" className="size-4" />
+              Tạo nhắc lịch
+            </Link>
+          )
+        }
+      />
+      {canManage ? (
+        <ReminderList reminders={mockReminders} customers={mockCustomers} />
+      ) : (
+        <Card title="Không có quyền truy cập">
+          <p className="px-5 py-8 text-center text-sm text-slate-500">
+            Chỉ quản trị viên và nhân viên hỗ trợ khách hàng được quản lý nhắc lịch tiêm.
+          </p>
+        </Card>
+      )}
+    </div>
+  );
+}
