@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { ACCESS_COOKIE, API_URL, UNREACHABLE_MESSAGE } from "@/lib/auth/tokens";
 import type { ApiErrorResponse, PageResponse } from "@/lib/types";
@@ -10,6 +11,11 @@ type Query = Record<string, string | number | boolean | null | undefined>;
 interface CallOptions {
   query?: Query;
   body?: unknown;
+  anonymous?: boolean;
+}
+
+export interface ReadOptions {
+  anonymous?: boolean;
 }
 
 function buildUrl(path: string, query?: Query) {
@@ -24,7 +30,9 @@ function errorOf(status: number, path: string, message: string, errors?: Record<
 }
 
 export async function apiCall<T>(method: string, path: string, options: CallOptions = {}): Promise<ApiResult<T>> {
-  const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+  let token: string | undefined;
+  if (options.anonymous) await connection();
+  else token = (await cookies()).get(ACCESS_COOKIE)?.value;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
@@ -51,14 +59,14 @@ function failRead(error: ApiErrorResponse): never {
   throw new Error(error.message);
 }
 
-export async function apiGet<T>(path: string, query?: Query): Promise<T> {
-  const result = await apiCall<T>("GET", path, { query });
+export async function apiGet<T>(path: string, query?: Query, options: ReadOptions = {}): Promise<T> {
+  const result = await apiCall<T>("GET", path, { query, ...options });
   if (!result.ok) failRead(result.error);
   return result.data;
 }
 
-export async function apiGetOrNull<T>(path: string, query?: Query): Promise<T | null> {
-  const result = await apiCall<T>("GET", path, { query });
+export async function apiGetOrNull<T>(path: string, query?: Query, options: ReadOptions = {}): Promise<T | null> {
+  const result = await apiCall<T>("GET", path, { query, ...options });
   if (result.ok) return result.data;
   if (result.error.status === 404) return null;
   failRead(result.error);
@@ -67,10 +75,10 @@ export async function apiGetOrNull<T>(path: string, query?: Query): Promise<T | 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 20;
 
-export async function apiGetAll<T>(path: string, query?: Query): Promise<T[]> {
+export async function apiGetAll<T>(path: string, query?: Query, options: ReadOptions = {}): Promise<T[]> {
   const items: T[] = [];
   for (let page = 0; page < MAX_PAGES; page++) {
-    const data = await apiGet<PageResponse<T>>(path, { ...query, page, size: PAGE_SIZE });
+    const data = await apiGet<PageResponse<T>>(path, { ...query, page, size: PAGE_SIZE }, options);
     items.push(...data.content);
     if (data.last || data.content.length === 0) break;
   }

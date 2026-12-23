@@ -2,22 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { WithCustomer } from "@/components/auth/with-customer";
 import { Icon, type IconName } from "@/components/icon";
 import { Card } from "@/components/ui/card";
 import { StockBadge } from "@/components/vaccines/vaccine-card";
 import { formatCurrency, formatDate, formatNumber, formatTime } from "@/lib/format";
-import { mockEpidemics, mockSchedules, mockVaccines } from "@/lib/mock-data";
+import { getPublicEpidemics, getPublicVaccine, getUpcomingSchedules } from "@/lib/api/public";
+import { CUSTOMER_ROLE, loginPath } from "@/lib/auth/routes";
+import { getCurrentAccount } from "@/lib/auth/session";
 import { siteConfig } from "@/lib/site";
-import type { TaiKhoanChiTietResponse, VacXinResponse } from "@/lib/types";
+import type { LichTiemChungResponse, TaiKhoanChiTietResponse, ThongTinDichBenhResponse, VacXinResponse } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Thông tin vắc xin",
 };
-
-export function generateStaticParams() {
-  return mockVaccines.map((v) => ({ id: String(v.maVacXin) }));
-}
 
 function Spec({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
   return (
@@ -40,24 +37,45 @@ const notes = [
   "Theo dõi tại nhà 24 – 48 giờ; liên hệ hotline nếu sốt cao, khó thở hoặc phát ban.",
 ];
 
-export default async function VaccineDetailPage({ params }: PageProps<"/vaccines/[id]">) {
-  const { id } = await params;
-  const vaccine = mockVaccines.find((v) => String(v.maVacXin) === id);
-  if (!vaccine) notFound();
-
+export default function VaccineDetailPage({ params }: PageProps<"/vaccines/[id]">) {
   return (
-    <Suspense fallback={<VaccineDetail vaccine={vaccine} account={null} />}>
-      <WithCustomer>{(account) => <VaccineDetail vaccine={vaccine} account={account} />}</WithCustomer>
+    <Suspense
+      fallback={
+        <div className="flex min-h-[60vh] items-center justify-center gap-2 bg-slate-50 text-sm text-slate-500" role="status">
+          <Icon name="loader" className="size-4 animate-spin" />
+          Đang tải thông tin vắc xin...
+        </div>
+      }
+    >
+      <VaccineDetailLoader params={params} />
     </Suspense>
   );
 }
 
-function VaccineDetail({ vaccine, account }: { vaccine: VacXinResponse; account: TaiKhoanChiTietResponse | null }) {
-  const registerHref = account ? "/#lich-tiem" : "/login";
-  const schedules = mockSchedules
-    .filter((s) => s.maVacXin === vaccine.maVacXin)
-    .sort((a, b) => a.thoiGianTiem.localeCompare(b.thoiGianTiem));
-  const epidemics = mockEpidemics.filter((e) => e.maVacXinPhong === vaccine.maVacXin);
+async function VaccineDetailLoader({ params }: { params: PageProps<"/vaccines/[id]">["params"] }) {
+  const { id } = await params;
+  const [vaccine, signedIn] = await Promise.all([getPublicVaccine(id), getCurrentAccount()]);
+  if (!vaccine) notFound();
+  const [schedules, epidemics] = await Promise.all([
+    getUpcomingSchedules(vaccine.maVacXin),
+    getPublicEpidemics(vaccine.maVacXin),
+  ]);
+  const account = signedIn?.tenVaiTro === CUSTOMER_ROLE ? signedIn : null;
+  return <VaccineDetail vaccine={vaccine} account={account} schedules={schedules} epidemics={epidemics} />;
+}
+
+interface VaccineDetailProps {
+  vaccine: VacXinResponse;
+  account: TaiKhoanChiTietResponse | null;
+  schedules: LichTiemChungResponse[];
+  epidemics: ThongTinDichBenhResponse[];
+}
+
+function VaccineDetail({ vaccine, account, schedules, epidemics }: VaccineDetailProps) {
+  const registerHref = (query: string) => {
+    const target = `/my-registrations/new?${query}`;
+    return account ? target : loginPath(target);
+  };
   const available = vaccine.tinhTrang === "CON_HANG";
 
   return (
@@ -159,7 +177,7 @@ function VaccineDetail({ vaccine, account }: { vaccine: VacXinResponse; account:
                         </span>
                         {!full && (
                           <Link
-                            href={registerHref}
+                            href={registerHref(`lich=${s.maLichTiem}`)}
                             className="inline-flex h-9 items-center rounded-lg border border-teal-700 px-3.5 text-sm font-semibold text-teal-800 transition hover:bg-teal-700 hover:text-white"
                           >
                             Đăng ký
@@ -206,7 +224,7 @@ function VaccineDetail({ vaccine, account }: { vaccine: VacXinResponse; account:
               <p className="mt-2 text-xs text-slate-500">Giá đã bao gồm khám sàng lọc trước tiêm.</p>
               {available ? (
                 <Link
-                  href={registerHref}
+                  href={registerHref(`vacxin=${vaccine.maVacXin}`)}
                   className="mt-5 flex h-11 items-center justify-center gap-2 rounded-lg bg-teal-700 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
                 >
                   <Icon name="calendar" className="size-4" />

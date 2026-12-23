@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import type { GiaoDichKhachHangResponse } from "@/lib/customer-transactions";
 import type { ThacMacTuVanResponse } from "@/lib/consultations";
 import type { LoaiPhanHoiResponse, PhanHoiCapCaoResponse, PhanHoiSauTiemResponse } from "@/lib/feedback";
@@ -7,9 +6,7 @@ import type {
   DangKyTiemResponse,
   HoSoBenhAnResponse,
   LichSuTiemKeDonResponse,
-  LichTiemChungResponse,
   MuiTiemDuKienResponse,
-  VacXinResponse,
 } from "@/lib/types";
 import { apiGet, apiGetAll, apiGetOrNull } from "./server";
 
@@ -33,14 +30,7 @@ export async function getMyShots(): Promise<LichSuTiemKeDonResponse[]> {
 export const getMyRegistrations = async () =>
   (await apiGetAll<DangKyTiemResponse>("/registrations/me")).sort(byNewest((r) => r.ngayDangKy));
 
-export const getVaccines = () => apiGetAll<VacXinResponse>("/vaccines");
-
-export async function getUpcomingSchedules(): Promise<LichTiemChungResponse[]> {
-  await connection();
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  return apiGetAll<LichTiemChungResponse>("/vaccination-schedules", { tuNgay: today });
-}
+export { getPublicVaccines as getVaccines, getUpcomingSchedules } from "./public";
 
 export const getMyReactions = async () =>
   (await apiGetAll<PhanHoiSauTiemResponse>("/post-vaccination-feedbacks/me")).sort(byNewest((r) => r.ngayGui));

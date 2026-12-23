@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Icon } from "@/components/icon";
 import { VaccineCatalog } from "@/components/vaccines/vaccine-catalog";
-import { mockVaccines } from "@/lib/mock-data";
+import { getPublicVaccines } from "@/lib/api/public";
 
 export const metadata: Metadata = {
   title: "Danh mục vắc xin",
@@ -26,8 +27,21 @@ export default function VaccinesPage() {
             từng loại vắc xin.
           </p>
         </div>
-        <VaccineCatalog vaccines={mockVaccines} />
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500" role="status">
+              <Icon name="loader" className="size-4 animate-spin" />
+              Đang tải danh mục vắc xin...
+            </div>
+          }
+        >
+          <CatalogLoader />
+        </Suspense>
       </div>
     </div>
   );
+}
+
+async function CatalogLoader() {
+  return <VaccineCatalog vaccines={await getPublicVaccines()} />;
 }

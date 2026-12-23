@@ -1,22 +1,31 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { WithCustomer } from "@/components/auth/with-customer";
 import { EpidemicList } from "@/components/dashboard/widgets";
 import { Icon, type IconName } from "@/components/icon";
 import { ConsultationForm } from "@/components/site/consultation-form";
 import { ScheduleCalendar } from "@/components/site/schedule-calendar";
 import { formatCurrency, formatDate, formatNumber, formatTime } from "@/lib/format";
-import {
-  mockEpidemics,
-  mockFaqs,
-  mockNextDoses,
-  mockOverview,
-  mockSchedules,
-  mockUpcomingSchedules,
-  mockVaccines,
-} from "@/lib/mock-data";
+import { getMyNextDoses } from "@/lib/api/customer";
+import { getFaqs, getPublicEpidemics, getPublicVaccines, getUpcomingSchedules } from "@/lib/api/public";
+import { CUSTOMER_ROLE } from "@/lib/auth/routes";
+import { getCurrentAccount } from "@/lib/auth/session";
 import { siteConfig } from "@/lib/site";
-import type { TaiKhoanChiTietResponse } from "@/lib/types";
+import type {
+  CauHoiThuongGapResponse,
+  LichTiemChungResponse,
+  MuiTiemDuKienResponse,
+  TaiKhoanChiTietResponse,
+  ThongTinDichBenhResponse,
+  VacXinResponse,
+} from "@/lib/types";
+
+interface HomeData {
+  vaccines: VacXinResponse[];
+  schedules: LichTiemChungResponse[];
+  epidemics: ThongTinDichBenhResponse[];
+  faqs: CauHoiThuongGapResponse[];
+  myNextDoses: MuiTiemDuKienResponse[];
+}
 
 const steps: { icon: IconName; title: string; text: string }[] = [
   {
@@ -77,8 +86,8 @@ function DateBadge({ value, tone = "solid" }: { value: string; tone?: "solid" | 
   );
 }
 
-function MyNextDose({ account }: { account: TaiKhoanChiTietResponse }) {
-  const next = [...mockNextDoses].sort((a, b) => a.thoiGianTiemDuKien.localeCompare(b.thoiGianTiemDuKien))[0];
+function MyNextDose({ account, doses }: { account: TaiKhoanChiTietResponse; doses: MuiTiemDuKienResponse[] }) {
+  const next = [...doses].sort((a, b) => a.thoiGianTiemDuKien.localeCompare(b.thoiGianTiemDuKien))[0];
   return (
     <>
       <div className="flex items-center justify-between gap-3">
@@ -124,8 +133,8 @@ function MyNextDose({ account }: { account: TaiKhoanChiTietResponse }) {
   );
 }
 
-function GuestPreview() {
-  const nextSession = mockUpcomingSchedules.find((s) => (s.soChoConLai ?? 0) > 0);
+function GuestPreview({ schedules }: { schedules: LichTiemChungResponse[] }) {
+  const nextSession = schedules.find((s) => (s.soChoConLai ?? 0) > 0);
   return (
     <>
       <div className="flex items-start gap-4">
@@ -180,12 +189,12 @@ function GuestPreview() {
   );
 }
 
-function HeroPreview({ account }: { account: TaiKhoanChiTietResponse | null }) {
+function HeroPreview({ account, data }: { account: TaiKhoanChiTietResponse | null; data: HomeData }) {
   return (
     <div className="relative mx-auto w-full max-w-md lg:mx-0">
       <div className="absolute -inset-4 rounded-[2rem] bg-teal-100/60 blur-2xl" aria-hidden="true" />
       <div className="relative rounded-2xl border border-slate-200 bg-white p-6 pb-10 shadow-xl shadow-teal-900/5">
-        {account ? <MyNextDose account={account} /> : <GuestPreview />}
+        {account ? <MyNextDose account={account} doses={data.myNextDoses} /> : <GuestPreview schedules={data.schedules} />}
       </div>
       <div className="relative -mt-6 ml-auto mr-4 w-fit rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-lg sm:-mr-6">
         <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
@@ -200,17 +209,39 @@ function HeroPreview({ account }: { account: TaiKhoanChiTietResponse | null }) {
 
 export default function PublicHomePage() {
   return (
-    <Suspense fallback={<HomeContent account={null} />}>
-      <WithCustomer>{(account) => <HomeContent account={account} />}</WithCustomer>
+    <Suspense fallback={<HomeLoading />}>
+      <HomeLoader />
     </Suspense>
   );
 }
 
-function HomeContent({ account }: { account: TaiKhoanChiTietResponse | null }) {
+function HomeLoading() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center gap-2 text-sm text-slate-500" role="status">
+      <Icon name="loader" className="size-4 animate-spin" />
+      Đang tải...
+    </div>
+  );
+}
+
+async function HomeLoader() {
+  const signedIn = await getCurrentAccount();
+  const account = signedIn?.tenVaiTro === CUSTOMER_ROLE ? signedIn : null;
+  const [vaccines, schedules, epidemics, faqs, myNextDoses] = await Promise.all([
+    getPublicVaccines(),
+    getUpcomingSchedules(),
+    getPublicEpidemics(),
+    getFaqs(),
+    account ? getMyNextDoses() : Promise.resolve([]),
+  ]);
+  return <HomeContent account={account} data={{ vaccines, schedules, epidemics, faqs, myNextDoses }} />;
+}
+
+function HomeContent({ account, data }: { account: TaiKhoanChiTietResponse | null; data: HomeData }) {
   const stats = [
-    { value: formatNumber(mockOverview.soVacXin), label: "Loại vắc xin" },
-    { value: formatNumber(mockOverview.soKhachHang), label: "Khách hàng tin chọn" },
-    { value: formatNumber(mockOverview.soMuiTiemThangNay), label: "Mũi tiêm tháng này" },
+    { value: formatNumber(data.vaccines.length), label: "Loại vắc xin" },
+    { value: formatNumber(data.vaccines.filter((v) => v.tinhTrang === "CON_HANG").length), label: "Vắc xin sẵn có" },
+    { value: formatNumber(data.schedules.length), label: "Buổi tiêm sắp tới" },
   ];
 
   return (
@@ -254,7 +285,7 @@ function HomeContent({ account }: { account: TaiKhoanChiTietResponse | null }) {
               ))}
             </dl>
           </div>
-          <HeroPreview account={account} />
+          <HeroPreview account={account} data={data} />
         </div>
       </section>
 
@@ -297,7 +328,7 @@ function HomeContent({ account }: { account: TaiKhoanChiTietResponse | null }) {
             }
           />
           <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {mockVaccines.slice(0, 6).map((v) => {
+            {data.vaccines.slice(0, 6).map((v) => {
               const available = v.tinhTrang === "CON_HANG";
               return (
                 <li key={v.maVacXin} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -363,8 +394,8 @@ function HomeContent({ account }: { account: TaiKhoanChiTietResponse | null }) {
             description="Chọn ngày trên lịch để xem các buổi tiêm, kể cả những tháng tiếp theo. Mỗi buổi có số chỗ giới hạn để đảm bảo chất lượng khám sàng lọc."
           />
           <ScheduleCalendar
-            schedules={mockSchedules}
-            vaccines={mockVaccines}
+            schedules={data.schedules}
+            vaccines={data.vaccines}
             registerHref={account ? "/my-registrations/new" : "/login"}
             scheduleParam={account ? "lich" : undefined}
           />
@@ -379,7 +410,13 @@ function HomeContent({ account }: { account: TaiKhoanChiTietResponse | null }) {
             description="Theo dõi các ổ dịch mới được ghi nhận và vắc xin phòng bệnh tương ứng để chủ động bảo vệ bản thân."
           />
           <div className="mt-10 rounded-2xl bg-white">
-            <EpidemicList epidemics={mockEpidemics} className="md:grid-cols-3" />
+            {data.epidemics.length > 0 ? (
+              <EpidemicList epidemics={data.epidemics.slice(0, 3)} className="md:grid-cols-3" />
+            ) : (
+              <p className="rounded-2xl border border-slate-200 px-5 py-8 text-center text-sm text-slate-500">
+                Chưa có thông tin dịch bệnh mới.
+              </p>
+            )}
           </div>
           <p className="mt-6 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             <Icon name="alertTriangle" className="mt-0.5 size-4 shrink-0" />
@@ -398,7 +435,12 @@ function HomeContent({ account }: { account: TaiKhoanChiTietResponse | null }) {
               description="Giải đáp từ đội ngũ bác sĩ cho những thắc mắc phổ biến về tiêm chủng."
             />
             <div className="mt-8 divide-y divide-slate-200 rounded-2xl border border-slate-200">
-              {mockFaqs.map((faq, i) => (
+              {data.faqs.length === 0 && (
+                <p className="px-5 py-8 text-center text-sm text-slate-500">
+                  Chưa có câu hỏi thường gặp. Bạn có thể gửi câu hỏi cho chuyên gia ở bên cạnh.
+                </p>
+              )}
+              {data.faqs.map((faq, i) => (
                 <details key={faq.maCauHoi} className="group px-5" open={i === 0}>
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium text-slate-900 [&::-webkit-details-marker]:hidden">
                     {faq.noiDungCauHoi}
