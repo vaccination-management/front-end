@@ -66,7 +66,7 @@ interface StockOverviewProps {
   canEdit: boolean;
   canDelete: boolean;
   notice: string | null;
-  onExport: (maLoKho: number) => void;
+  onExport?: (maLoKho: number) => void;
   onEdit: (lot: KhoVacXinResponse) => void;
   onDeleted: (lot: KhoVacXinResponse) => void;
 }
@@ -200,14 +200,16 @@ export function StockOverview({ lots, canEdit, canDelete, notice, onExport, onEd
                     </td>
                     <td className="px-5 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => onExport(lot.maLoKho)}
-                          disabled={lot.tinhTrang !== "CON_HANG"}
-                          className="mr-1 inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          Xuất
-                        </button>
+                        {onExport && (
+                          <button
+                            type="button"
+                            onClick={() => onExport(lot.maLoKho)}
+                            disabled={lot.tinhTrang !== "CON_HANG"}
+                            className="mr-1 inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Xuất
+                          </button>
+                        )}
                         {canEdit && (
                           <button type="button" onClick={() => onEdit(lot)} className={iconButton} title="Sửa lô">
                             <Icon name="pencil" className="size-4" />

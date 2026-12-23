@@ -19,6 +19,7 @@ export default function InventoryPage() {
         lots={mockLots}
         receipts={mockReceipts}
         vaccines={mockVaccines}
+        canMoveStock={role === "ADMIN" || role === "NV_KHO"}
         canEditLots={role === "ADMIN" || role === "NV_KHO"}
         canDeleteLots={role === "ADMIN"}
       />

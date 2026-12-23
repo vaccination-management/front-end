@@ -23,6 +23,7 @@ interface InventoryWorkspaceProps {
   lots: KhoVacXinResponse[];
   receipts: PhieuNhapXuatKhoResponse[];
   vaccines: VacXinResponse[];
+  canMoveStock: boolean;
   canEditLots: boolean;
   canDeleteLots: boolean;
 }
@@ -31,9 +32,11 @@ export function InventoryWorkspace({
   lots: initialLots,
   receipts: initialReceipts,
   vaccines,
+  canMoveStock,
   canEditLots,
   canDeleteLots,
 }: InventoryWorkspaceProps) {
+  const visibleTabs = canMoveStock ? tabs : tabs.filter((t) => t.id !== "import" && t.id !== "export");
   const [tab, setTab] = useState<Tab>("overview");
   const [editingLot, setEditingLot] = useState<KhoVacXinResponse | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -67,7 +70,7 @@ export function InventoryWorkspace({
   return (
     <div className="space-y-6">
       <div className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm" role="tablist">
-        {tabs.map((t) => {
+        {visibleTabs.map((t) => {
           const active = tab === t.id;
           return (
             <button
@@ -98,7 +101,7 @@ export function InventoryWorkspace({
             canEdit={canEditLots}
             canDelete={canDeleteLots}
             notice={notice}
-            onExport={openExport}
+            onExport={canMoveStock ? openExport : undefined}
             onEdit={openEdit}
             onDeleted={handleDeleted}
           />
