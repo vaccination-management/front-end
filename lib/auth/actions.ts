@@ -2,9 +2,9 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import type { AuthResponse, LoginRequest } from "@/lib/types";
+import type { AuthResponse, LoginRequest, RegisterRequest, TaiKhoanResponse } from "@/lib/types";
 import { destinationAfterLogin } from "./routes";
-import { authCookieWrites, callAuth } from "./tokens";
+import { authCookieWrites, callAuth, type AuthCallResult } from "./tokens";
 
 export interface LoginFailure {
   message: string;
@@ -24,4 +24,8 @@ export async function loginAction(
   const store = await cookies();
   for (const write of authCookieWrites(result.data, remember)) store.set(write.name, write.value, write.options);
   redirect(destinationAfterLogin(result.data.taiKhoan.tenVaiTro, next));
+}
+
+export async function registerAction(request: RegisterRequest): Promise<AuthCallResult<TaiKhoanResponse>> {
+  return callAuth<TaiKhoanResponse>("/auth/register", request);
 }

@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/form-field";
 import { PasswordField } from "@/components/ui/password-field";
 import { PasswordStrength } from "@/components/ui/password-strength";
-import { mockRegister } from "@/lib/mock-api";
+import { registerAction } from "@/lib/auth/actions";
 import type { GioiTinh, RegisterRequest } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useTodayIso } from "@/lib/use-today";
@@ -111,7 +111,7 @@ export function RegisterForm() {
     if (!form.validate()) return;
 
     setSubmitting(true);
-    const result = await mockRegister(toRegisterRequest(values));
+    const result = await registerAction(toRegisterRequest(values));
     setSubmitting(false);
 
     if (result.ok) {
@@ -119,7 +119,7 @@ export function RegisterForm() {
       return;
     }
 
-    const { message, errors: serverErrors } = result.error;
+    const { message, errors: serverErrors } = result;
     if (serverErrors && Object.keys(serverErrors).length > 0) {
       form.setErrors(serverErrors as Partial<Record<keyof RegisterFormValues, string>>);
       return;

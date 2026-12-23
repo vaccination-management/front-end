@@ -16,9 +16,7 @@ import type {
   TaiKhoanChiTietResponse,
   ForgotPasswordRequest,
   MessageResponse,
-  RegisterRequest,
   ResetPasswordRequest,
-  TaiKhoanResponse,
 } from "./types";
 import { mockEmployees, mockRoles, mockSchedules, mockStaffDetail, mockVaccines } from "./mock-data";
 import { nowIsoDateTime } from "./validation";
@@ -27,33 +25,11 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiErrorR
 
 const takenUsernames = ["admin", "nv.lan", "nv.minh", "nv.tuan", "nv.hoa", "an.nguyen"];
 const takenEmails = ["admin@tiemchung.local"];
-const takenPhones = ["0901234567"];
 
 function conflict(message: string, path: string): ApiResult<never> {
   return {
     ok: false,
     error: { timestamp: new Date().toISOString(), status: 409, error: "Conflict", message, path },
-  };
-}
-
-export async function mockRegister(request: RegisterRequest): Promise<ApiResult<TaiKhoanResponse>> {
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  const path = "/api/v1/auth/register";
-  if (takenUsernames.includes(request.tenDangNhap.toLowerCase())) return conflict("Tên đăng nhập đã tồn tại", path);
-  if (takenEmails.includes(request.email.toLowerCase())) return conflict("Email đã được sử dụng", path);
-  if (request.soDienThoai && takenPhones.includes(request.soDienThoai))
-    return conflict("Số điện thoại đã được sử dụng", path);
-
-  return {
-    ok: true,
-    data: {
-      maTaiKhoan: 100,
-      tenDangNhap: request.tenDangNhap,
-      email: request.email,
-      maVaiTro: 6,
-      tenVaiTro: "NGUOI_DUNG",
-      trangThai: "HOAT_DONG",
-    },
   };
 }
 
