@@ -40,6 +40,19 @@ export default function CustomerProfilePage() {
         <div className="min-w-0 space-y-6">
           <NextDosesCard doses={mockNextDoses} />
           <MedicalRecordCard record={mockMedicalRecord} histories={mockVaccinationHistory} />
+          <Link
+            href="/my-transactions"
+            className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm transition hover:border-teal-300 hover:bg-teal-50/40"
+          >
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+              <Icon name="receipt" className="size-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold text-slate-900">Giao dịch & biên lai</p>
+              <p className="text-xs text-slate-500">Xem lại các khoản đã thanh toán và in biên lai</p>
+            </div>
+            <Icon name="chevronRight" className="ml-auto size-4 text-slate-400" />
+          </Link>
         </div>
       </div>
     </div>
