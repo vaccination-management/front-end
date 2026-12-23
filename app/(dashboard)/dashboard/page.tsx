@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getNavGroupsForRole } from "@/components/dashboard/nav-items";
 import { Icon } from "@/components/icon";
 import {
   AlertsPanel,
@@ -10,49 +11,111 @@ import {
   UpcomingSchedules,
   VaccinationChart,
 } from "@/components/dashboard/widgets";
-import { formatCompactCurrency, formatDateTime, formatNumber } from "@/lib/format";
+import { formatCompactCurrency, formatDateTime, formatNumber, ROLE_LABELS } from "@/lib/format";
 import {
   mockEpidemics,
   mockOverview,
   mockPendingRegistrations,
+  mockStaffDetail,
   mockUpcomingSchedules,
   mockVaccinationTrend,
 } from "@/lib/mock-data";
+import type { VaiTro } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Bảng điều khiển",
 };
 
+const REGISTRATION_ROLES: VaiTro[] = ["ADMIN", "NV_Y_TE", "NV_HO_TRO"];
+const VACCINATION_STATS_ROLES: VaiTro[] = ["ADMIN", "NV_Y_TE", "NV_TAI_CHINH"];
+
 export default function HomePage() {
-  const overview = mockOverview;
+  const role = mockStaffDetail.tenVaiTro;
+  const isAdmin = role === "ADMIN";
+  const canRegister = REGISTRATION_ROLES.includes(role);
+  const canSeeVaccinationStats = VACCINATION_STATS_ROLES.includes(role);
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Tổng quan hoạt động</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{isAdmin ? "Tổng quan hoạt động" : `Xin chào, ${mockStaffDetail.hoTen}`}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Số liệu cập nhật lúc {formatDateTime(overview.thoiDiem)}
+            {isAdmin
+              ? `Số liệu cập nhật lúc ${formatDateTime(mockOverview.thoiDiem)}`
+              : `${ROLE_LABELS[role]} · các chức năng bạn được sử dụng`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link
-            href="/schedules"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
-          >
-            <Icon name="calendar" className="size-4" />
-            Tạo lịch tiêm
-          </Link>
-          <Link
-            href="/registrations"
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
-          >
-            <Icon name="plus" className="size-4" />
-            Đăng ký tiêm mới
-          </Link>
+          {isAdmin && (
+            <Link
+              href="/schedules/new"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+            >
+              <Icon name="calendar" className="size-4" />
+              Tạo lịch tiêm
+            </Link>
+          )}
+          {canRegister && (
+            <Link
+              href="/registrations/new"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
+            >
+              <Icon name="plus" className="size-4" />
+              Đăng ký tiêm mới
+            </Link>
+          )}
         </div>
       </div>
 
+      {isAdmin ? <AdminOverview /> : <StaffShortcuts role={role} />}
+
+      {canSeeVaccinationStats && !isAdmin && (
+        <Card
+          title="Số mũi tiêm theo tháng"
+          description="6 tháng gần nhất"
+          action={{ label: "Xem thống kê", href: "/statistics" }}
+        >
+          <VaccinationChart data={mockVaccinationTrend} />
+        </Card>
+      )}
+
+      {canRegister && (
+        <Card
+          title="Đăng ký tiêm gần đây"
+          description="Ưu tiên xác nhận các đăng ký đang chờ"
+          action={{ label: "Quản lý đăng ký", href: "/registrations" }}
+        >
+          <RegistrationsTable registrations={mockPendingRegistrations} />
+        </Card>
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-5">
+        <Card
+          className="xl:col-span-3"
+          title="Lịch tiêm sắp tới"
+          description="Các buổi tiêm trong 7 ngày tới"
+          action={{ label: "Tất cả", href: "/schedules" }}
+        >
+          <UpcomingSchedules schedules={mockUpcomingSchedules} />
+        </Card>
+        <Card
+          className="xl:col-span-2"
+          title="Thông tin dịch bệnh"
+          description="Tình hình dịch bệnh mới khảo sát"
+          action={{ label: "Chi tiết", href: "/epidemics" }}
+        >
+          <EpidemicList epidemics={mockEpidemics} />
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function AdminOverview() {
+  const overview = mockOverview;
+  return (
+    <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon="syringe"
@@ -118,33 +181,30 @@ export default function HomePage() {
           <AlertsPanel overview={overview} />
         </Card>
       </div>
+    </>
+  );
+}
 
-      <Card
-        title="Đăng ký tiêm gần đây"
-        description="Ưu tiên xác nhận các đăng ký đang chờ"
-        action={{ label: "Quản lý đăng ký", href: "/registrations" }}
-      >
-        <RegistrationsTable registrations={mockPendingRegistrations} />
-      </Card>
-
-      <div className="grid gap-6 xl:grid-cols-5">
-        <Card
-          className="xl:col-span-3"
-          title="Lịch tiêm sắp tới"
-          description="Các buổi tiêm trong 7 ngày tới"
-          action={{ label: "Tất cả", href: "/schedules" }}
-        >
-          <UpcomingSchedules schedules={mockUpcomingSchedules} />
-        </Card>
-        <Card
-          className="xl:col-span-2"
-          title="Thông tin dịch bệnh"
-          description="Tình hình dịch bệnh mới khảo sát"
-          action={{ label: "Chi tiết", href: "/epidemics" }}
-        >
-          <EpidemicList epidemics={mockEpidemics} />
-        </Card>
-      </div>
-    </div>
+function StaffShortcuts({ role }: { role: VaiTro }) {
+  const items = getNavGroupsForRole(role)
+    .flatMap((g) => g.items)
+    .filter((item) => item.href !== "/dashboard");
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {items.map((item) => (
+        <li key={item.href}>
+          <Link
+            href={item.href}
+            className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm transition hover:border-teal-300 hover:bg-teal-50/40"
+          >
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+              <Icon name={item.icon} className="size-5" />
+            </div>
+            <span className="font-medium text-slate-900">{item.label}</span>
+            <Icon name="chevronRight" className="ml-auto size-4 text-slate-400" />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

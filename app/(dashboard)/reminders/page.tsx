@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default function RemindersPage() {
-  const canManage = ["ADMIN", "NV_HO_TRO"].includes(mockStaffDetail.tenVaiTro);
+  const canManage = ["ADMIN", "NV_HO_TRO", "NV_Y_TE"].includes(mockStaffDetail.tenVaiTro);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -33,7 +33,7 @@ export default function RemindersPage() {
       ) : (
         <Card title="Không có quyền truy cập">
           <p className="px-5 py-8 text-center text-sm text-slate-500">
-            Chỉ quản trị viên và nhân viên hỗ trợ khách hàng được quản lý nhắc lịch tiêm.
+            Chỉ quản trị viên, nhân viên hỗ trợ khách hàng và nhân viên y tế được quản lý nhắc lịch tiêm.
           </p>
         </Card>
       )}

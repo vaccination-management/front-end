@@ -33,7 +33,7 @@ export const navGroups: NavGroup[] = [
     title: "Vắc xin & kho",
     items: [
       { label: "Danh mục vắc xin", href: "/dashboard/vaccines", icon: "vial", roles: ALL_STAFF },
-      { label: "Kho & lô vắc xin", href: "/inventory", icon: "package", roles: ["ADMIN", "NV_KHO"] },
+      { label: "Kho & lô vắc xin", href: "/inventory", icon: "package", roles: ["ADMIN", "NV_KHO", "NV_TAI_CHINH"] },
       { label: "Nhà cung cấp", href: "/suppliers", icon: "truck", roles: ["ADMIN", "NV_KHO", "NV_TAI_CHINH"] },
     ],
   },
