@@ -4,7 +4,13 @@ import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
 import type { HoSoBenhAnResponse, LichSuTiemKeDonResponse, MuiTiemDuKienResponse } from "@/lib/types";
 
-export function NextDosesCard({ doses }: { doses: MuiTiemDuKienResponse[] }) {
+export function NextDosesCard({
+  doses,
+  showReminderLink = true,
+}: {
+  doses: MuiTiemDuKienResponse[];
+  showReminderLink?: boolean;
+}) {
   return (
     <Card title="Mũi tiêm sắp tới" description="Theo lịch hẹn và chỉ định của bác sĩ">
       {doses.length === 0 ? (
@@ -49,6 +55,15 @@ export function NextDosesCard({ doses }: { doses: MuiTiemDuKienResponse[] }) {
           <Icon name="calendar" className="size-4" />
           Đặt lịch tiêm
         </Link>
+        {showReminderLink && (
+          <Link
+            href="/my-reminders"
+            className="mt-2 flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold text-teal-700 transition hover:bg-teal-50"
+          >
+            <Icon name="bell" className="size-4" />
+            Nhắc lịch qua email
+          </Link>
+        )}
       </div>
     </Card>
   );
