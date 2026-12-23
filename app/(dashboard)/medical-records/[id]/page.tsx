@@ -5,7 +5,7 @@ import { PageHeader, primaryLinkClass, secondaryLinkClass } from "@/components/d
 import { Icon } from "@/components/icon";
 import { RecordDetail } from "@/components/medical/record-detail";
 import { findMedicalRecord, medicalRecordParams } from "@/lib/medical-lookup";
-import { mockStaffDetail } from "@/lib/mock-data";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Xem hồ sơ bệnh án",
@@ -16,6 +16,7 @@ export function generateStaticParams() {
 }
 
 export default async function MedicalRecordPage({ params }: PageProps<"/medical-records/[id]">) {
+  const account = await requireStaff();
   const { id } = await params;
   const data = findMedicalRecord(id);
   if (!data) notFound();
@@ -49,7 +50,7 @@ export default async function MedicalRecordPage({ params }: PageProps<"/medical-
         record={data.record}
         patient={data.patient}
         histories={data.histories}
-        canDeleteHistory={mockStaffDetail.tenVaiTro === "ADMIN"}
+        canDeleteHistory={account.tenVaiTro === "ADMIN"}
       />
     </div>
   );

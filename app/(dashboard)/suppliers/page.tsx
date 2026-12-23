@@ -3,15 +3,16 @@ import Link from "next/link";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { SupplierList } from "@/components/suppliers/supplier-list";
-import { mockStaffDetail } from "@/lib/mock-data";
 import { mockSupplierTransactions, mockSuppliers } from "@/lib/suppliers";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Nhà cung cấp",
 };
 
-export default function SuppliersPage() {
-  const canManage = ["ADMIN", "NV_TAI_CHINH"].includes(mockStaffDetail.tenVaiTro);
+export default async function SuppliersPage() {
+  const account = await requireStaff();
+  const canManage = ["ADMIN", "NV_TAI_CHINH"].includes(account.tenVaiTro);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader

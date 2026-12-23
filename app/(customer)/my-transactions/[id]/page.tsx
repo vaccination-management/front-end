@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { PrintButton } from "@/components/my-transactions/print-button";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/format";
-import { mockCustomerDetail } from "@/lib/mock-data";
 import { findMyTransaction, myTransactionParams } from "@/lib/my-transactions";
 import { siteConfig } from "@/lib/site";
+import { requireCustomer } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Biên lai",
@@ -17,6 +17,7 @@ export function generateStaticParams() {
 }
 
 export default async function MyTransactionPage({ params }: PageProps<"/my-transactions/[id]">) {
+  const account = await requireCustomer();
   const { id } = await params;
   const t = findMyTransaction(id);
   if (!t) notFound();
@@ -59,7 +60,7 @@ export default async function MyTransactionPage({ params }: PageProps<"/my-trans
           <div>
             <dt className="text-xs text-slate-500">Liên hệ</dt>
             <dd className="mt-0.5 tabular-nums text-slate-900">{t.soDienThoai ?? "—"}</dd>
-            {mockCustomerDetail.diaChi && <dd className="text-slate-600">{mockCustomerDetail.diaChi}</dd>}
+            {account.diaChi && <dd className="text-slate-600">{account.diaChi}</dd>}
           </div>
         </dl>
         <div className="overflow-x-auto">

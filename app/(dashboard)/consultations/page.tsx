@@ -3,14 +3,15 @@ import { ConsultationList } from "@/components/consultations/consultation-list";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Card } from "@/components/ui/card";
 import { mockConsultations } from "@/lib/consultations";
-import { mockStaffDetail } from "@/lib/mock-data";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Tư vấn – Hỏi đáp",
 };
 
-export default function ConsultationsPage() {
-  const canManage = ["ADMIN", "NV_HO_TRO", "NV_Y_TE"].includes(mockStaffDetail.tenVaiTro);
+export default async function ConsultationsPage() {
+  const account = await requireStaff();
+  const canManage = ["ADMIN", "NV_HO_TRO", "NV_Y_TE"].includes(account.tenVaiTro);
   const unanswered = mockConsultations.filter((q) => q.noiDungTraLoi === null).length;
   return (
     <div className="mx-auto max-w-7xl space-y-6">

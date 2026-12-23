@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { AuthShell, type AuthHighlight } from "@/components/auth/auth-shell";
 import { LoginForm } from "./login-form";
 
@@ -42,7 +43,9 @@ export default function LoginPage() {
         </p>
       }
     >
-      <LoginForm />
+      <Suspense fallback={<div className="h-80 animate-pulse rounded-xl bg-slate-100" aria-hidden="true" />}>
+        <LoginForm />
+      </Suspense>
     </AuthShell>
   );
 }

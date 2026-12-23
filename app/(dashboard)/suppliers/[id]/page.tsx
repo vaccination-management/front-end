@@ -7,8 +7,8 @@ import { Icon, type IconName } from "@/components/icon";
 import { SupplierTransactions } from "@/components/suppliers/supplier-transactions";
 import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/format";
-import { mockStaffDetail } from "@/lib/mock-data";
 import { mockSupplierTransactions, mockSuppliers } from "@/lib/suppliers";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Chi tiết nhà cung cấp",
@@ -35,11 +35,12 @@ function Info({ icon, label, children }: { icon: IconName; label: string; childr
 }
 
 export default async function SupplierDetailPage({ params }: PageProps<"/suppliers/[id]">) {
+  const account = await requireStaff();
   const { id } = await params;
   const supplier = mockSuppliers.find((s) => String(s.maNhaCungCap) === id);
   if (!supplier) notFound();
 
-  const role = mockStaffDetail.tenVaiTro;
+  const role = account.tenVaiTro;
   const canManage = ["ADMIN", "NV_TAI_CHINH"].includes(role);
   const transactions = mockSupplierTransactions
     .filter((t) => t.maNhaCungCap === supplier.maNhaCungCap)

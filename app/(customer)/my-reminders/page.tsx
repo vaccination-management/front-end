@@ -3,15 +3,17 @@ import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { NextDosesCard } from "@/components/profile/health-cards";
 import { formatDateTime } from "@/lib/format";
-import { mockCustomerDetail, mockNextDoses } from "@/lib/mock-data";
+import { mockNextDoses } from "@/lib/mock-data";
 import { myReminders } from "@/lib/my-reminders";
 import { SEND_STATUS } from "@/lib/reminders";
+import { requireCustomer } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Nhắc lịch tiêm của tôi",
 };
 
-export default function MyRemindersPage() {
+export default async function MyRemindersPage() {
+  const account = await requireCustomer();
   const reminders = myReminders();
   const upcoming = reminders.filter((r) => r.trangThaiGui === "CHO_GUI");
   return (
@@ -31,7 +33,7 @@ export default function MyRemindersPage() {
         <h1 className="text-2xl font-bold text-slate-900">Nhắc lịch tiêm của tôi</h1>
         <p className="mt-1 text-sm text-slate-500">
           Trung tâm tự gửi email nhắc trước 3 ngày cho mỗi mũi tiêm dự kiến
-          {mockCustomerDetail.email ? ` tới ${mockCustomerDetail.email}` : ""}.
+          {account.email ? ` tới ${account.email}` : ""}.
         </p>
       </div>
 
