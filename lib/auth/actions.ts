@@ -2,7 +2,15 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import type { AuthResponse, LoginRequest, RegisterRequest, TaiKhoanResponse } from "@/lib/types";
+import type {
+  AuthResponse,
+  ForgotPasswordRequest,
+  LoginRequest,
+  MessageResponse,
+  RegisterRequest,
+  ResetPasswordRequest,
+  TaiKhoanResponse,
+} from "@/lib/types";
 import { destinationAfterLogin } from "./routes";
 import { authCookieWrites, callAuth, type AuthCallResult } from "./tokens";
 
@@ -28,4 +36,12 @@ export async function loginAction(
 
 export async function registerAction(request: RegisterRequest): Promise<AuthCallResult<TaiKhoanResponse>> {
   return callAuth<TaiKhoanResponse>("/auth/register", request);
+}
+
+export async function forgotPasswordAction(request: ForgotPasswordRequest): Promise<AuthCallResult<MessageResponse>> {
+  return callAuth<MessageResponse>("/auth/forgot-password", request);
+}
+
+export async function resetPasswordAction(request: ResetPasswordRequest): Promise<AuthCallResult<MessageResponse>> {
+  return callAuth<MessageResponse>("/auth/reset-password", request);
 }
