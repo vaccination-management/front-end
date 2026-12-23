@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { Icon } from "@/components/icon";
-import { logoutAction } from "@/lib/auth/actions";
 import { getInitials, ROLE_LABELS } from "@/lib/format";
 import { siteConfig } from "@/lib/site";
 import type { TaiKhoanChiTietResponse } from "@/lib/types";
@@ -196,7 +195,7 @@ export function DashboardShell({ account, children }: DashboardShellProps) {
                   <span className="block text-xs text-slate-500">{ROLE_LABELS[account.tenVaiTro]}</span>
                 </span>
               </Link>
-              <form action={logoutAction}>
+              <form action="/auth/signout" method="post">
                 <button
                   type="submit"
                   aria-label="Đăng xuất"
