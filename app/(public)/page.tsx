@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { WithCustomer } from "@/components/auth/with-customer";
 import { EpidemicList } from "@/components/dashboard/widgets";
 import { Icon, type IconName } from "@/components/icon";
 import { ConsultationForm } from "@/components/site/consultation-form";
@@ -14,7 +15,6 @@ import {
   mockUpcomingSchedules,
   mockVaccines,
 } from "@/lib/mock-data";
-import { getMockSession } from "@/lib/session";
 import { siteConfig } from "@/lib/site";
 import type { TaiKhoanChiTietResponse } from "@/lib/types";
 
@@ -199,7 +199,14 @@ function HeroPreview({ account }: { account: TaiKhoanChiTietResponse | null }) {
 }
 
 export default function PublicHomePage() {
-  const account = getMockSession();
+  return (
+    <Suspense fallback={<HomeContent account={null} />}>
+      <WithCustomer>{(account) => <HomeContent account={account} />}</WithCustomer>
+    </Suspense>
+  );
+}
+
+function HomeContent({ account }: { account: TaiKhoanChiTietResponse | null }) {
   const stats = [
     { value: formatNumber(mockOverview.soVacXin), label: "Loại vắc xin" },
     { value: formatNumber(mockOverview.soKhachHang), label: "Khách hàng tin chọn" },

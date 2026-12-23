@@ -16,11 +16,11 @@ import {
   mockEpidemics,
   mockOverview,
   mockPendingRegistrations,
-  mockStaffDetail,
   mockUpcomingSchedules,
   mockVaccinationTrend,
 } from "@/lib/mock-data";
 import type { VaiTro } from "@/lib/types";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Bảng điều khiển",
@@ -29,8 +29,9 @@ export const metadata: Metadata = {
 const REGISTRATION_ROLES: VaiTro[] = ["ADMIN", "NV_Y_TE", "NV_HO_TRO"];
 const VACCINATION_STATS_ROLES: VaiTro[] = ["ADMIN", "NV_Y_TE", "NV_TAI_CHINH"];
 
-export default function HomePage() {
-  const role = mockStaffDetail.tenVaiTro;
+export default async function HomePage() {
+  const account = await requireStaff();
+  const role = account.tenVaiTro;
   const isAdmin = role === "ADMIN";
   const canRegister = REGISTRATION_ROLES.includes(role);
   const canSeeVaccinationStats = VACCINATION_STATS_ROLES.includes(role);
@@ -39,7 +40,7 @@ export default function HomePage() {
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{isAdmin ? "Tổng quan hoạt động" : `Xin chào, ${mockStaffDetail.hoTen}`}</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{isAdmin ? "Tổng quan hoạt động" : `Xin chào, ${account.hoTen}`}</h1>
           <p className="mt-1 text-sm text-slate-500">
             {isAdmin
               ? `Số liệu cập nhật lúc ${formatDateTime(mockOverview.thoiDiem)}`

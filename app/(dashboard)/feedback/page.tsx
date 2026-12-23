@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { FeedbackWorkspace } from "@/components/feedback/feedback-workspace";
 import { mockDirectorFeedbacks, mockFeedbackTypes, mockPostVaccinationFeedbacks } from "@/lib/feedback";
-import { mockStaffDetail, mockVaccines } from "@/lib/mock-data";
+import { mockVaccines } from "@/lib/mock-data";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Phản hồi",
 };
 
-export default function FeedbackPage() {
-  const isAdmin = mockStaffDetail.tenVaiTro === "ADMIN";
+export default async function FeedbackPage() {
+  const account = await requireStaff();
+  const isAdmin = account.tenVaiTro === "ADMIN";
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader

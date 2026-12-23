@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { Icon } from "@/components/icon";
+import { logoutAction } from "@/lib/auth/actions";
 import { getInitials, ROLE_LABELS } from "@/lib/format";
 import { siteConfig } from "@/lib/site";
 import type { TaiKhoanChiTietResponse } from "@/lib/types";
@@ -89,7 +90,6 @@ function TodayLabel() {
 }
 
 export function DashboardShell({ account, children }: DashboardShellProps) {
-  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const groups = getNavGroupsForRole(account.tenVaiTro);
   const closeSidebar = () => setSidebarOpen(false);
@@ -196,15 +196,16 @@ export function DashboardShell({ account, children }: DashboardShellProps) {
                   <span className="block text-xs text-slate-500">{ROLE_LABELS[account.tenVaiTro]}</span>
                 </span>
               </Link>
-              <button
-                type="button"
-                onClick={() => router.push("/login")}
-                aria-label="Đăng xuất"
-                title="Đăng xuất"
-                className="rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-              >
-                <Icon name="logOut" className="size-4.5" />
-              </button>
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  aria-label="Đăng xuất"
+                  title="Đăng xuất"
+                  className="rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                >
+                  <Icon name="logOut" className="size-4.5" />
+                </button>
+              </form>
             </div>
           </div>
         </header>

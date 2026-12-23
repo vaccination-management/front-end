@@ -5,15 +5,16 @@ import { Icon } from "@/components/icon";
 import { ReminderList } from "@/components/reminders/reminder-list";
 import { Card } from "@/components/ui/card";
 import { mockCustomers } from "@/lib/customers";
-import { mockStaffDetail } from "@/lib/mock-data";
 import { mockReminders } from "@/lib/reminders";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Nhắc lịch tiêm",
 };
 
-export default function RemindersPage() {
-  const canManage = ["ADMIN", "NV_HO_TRO", "NV_Y_TE"].includes(mockStaffDetail.tenVaiTro);
+export default async function RemindersPage() {
+  const account = await requireStaff();
+  const canManage = ["ADMIN", "NV_HO_TRO", "NV_Y_TE"].includes(account.tenVaiTro);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader

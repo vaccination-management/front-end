@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { Icon } from "@/components/icon";
+import { logoutAction } from "@/lib/auth/actions";
 import { getInitials, ROLE_LABELS } from "@/lib/format";
 import type { TaiKhoanChiTietResponse } from "@/lib/types";
 
@@ -45,14 +46,16 @@ function AccountMenu({ account }: { account: NonNullable<SiteHeaderProps["accoun
           <span className="block text-xs text-slate-500">{ROLE_LABELS[account.tenVaiTro]}</span>
         </span>
       </Link>
-      <Link
-        href="/login"
-        aria-label="Đăng xuất"
-        title="Đăng xuất"
-        className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
-      >
-        <Icon name="logOut" className="size-4.5" />
-      </Link>
+      <form action={logoutAction}>
+        <button
+          type="submit"
+          aria-label="Đăng xuất"
+          title="Đăng xuất"
+          className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+        >
+          <Icon name="logOut" className="size-4.5" />
+        </button>
+      </form>
     </div>
   );
 }

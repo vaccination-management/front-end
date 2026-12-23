@@ -3,14 +3,16 @@ import Link from "next/link";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { ScheduleList } from "@/components/schedules/schedule-list";
-import { mockSchedules, mockStaffDetail, mockVaccines } from "@/lib/mock-data";
+import { mockSchedules, mockVaccines } from "@/lib/mock-data";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Lịch tiêm chủng",
 };
 
-export default function SchedulesPage() {
-  const canManage = mockStaffDetail.tenVaiTro === "ADMIN";
+export default async function SchedulesPage() {
+  const account = await requireStaff();
+  const canManage = account.tenVaiTro === "ADMIN";
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader

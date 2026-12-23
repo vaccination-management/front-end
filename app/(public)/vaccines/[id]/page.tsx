@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { WithCustomer } from "@/components/auth/with-customer";
 import { Icon, type IconName } from "@/components/icon";
 import { Card } from "@/components/ui/card";
 import { StockBadge } from "@/components/vaccines/vaccine-card";
 import { formatCurrency, formatDate, formatNumber, formatTime } from "@/lib/format";
 import { mockEpidemics, mockSchedules, mockVaccines } from "@/lib/mock-data";
-import { getMockSession } from "@/lib/session";
 import { siteConfig } from "@/lib/site";
+import type { TaiKhoanChiTietResponse, VacXinResponse } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Thông tin vắc xin",
@@ -44,7 +45,14 @@ export default async function VaccineDetailPage({ params }: PageProps<"/vaccines
   const vaccine = mockVaccines.find((v) => String(v.maVacXin) === id);
   if (!vaccine) notFound();
 
-  const account = getMockSession();
+  return (
+    <Suspense fallback={<VaccineDetail vaccine={vaccine} account={null} />}>
+      <WithCustomer>{(account) => <VaccineDetail vaccine={vaccine} account={account} />}</WithCustomer>
+    </Suspense>
+  );
+}
+
+function VaccineDetail({ vaccine, account }: { vaccine: VacXinResponse; account: TaiKhoanChiTietResponse | null }) {
   const registerHref = account ? "/#lich-tiem" : "/login";
   const schedules = mockSchedules
     .filter((s) => s.maVacXin === vaccine.maVacXin)

@@ -6,14 +6,14 @@ import { ChangePasswordCard } from "@/components/profile/change-password-card";
 import { ProfileOverview } from "@/components/profile/profile-overview";
 import { Card } from "@/components/ui/card";
 import { ROLE_LABELS } from "@/lib/format";
-import { mockStaffDetail } from "@/lib/mock-data";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Hồ sơ cá nhân",
 };
 
-export default function StaffProfilePage() {
-  const account = mockStaffDetail;
+export default async function StaffProfilePage() {
+  const account = await requireStaff();
   const modules = getNavGroupsForRole(account.tenVaiTro)
     .flatMap((group) => group.items)
     .filter((item) => item.href !== "/dashboard");

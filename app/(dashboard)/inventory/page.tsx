@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { InventoryWorkspace } from "@/components/inventory/inventory-workspace";
-import { mockLots, mockReceipts, mockStaffDetail, mockVaccines } from "@/lib/mock-data";
+import { mockLots, mockReceipts, mockVaccines } from "@/lib/mock-data";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Quản lý kho",
 };
 
-export default function InventoryPage() {
-  const role = mockStaffDetail.tenVaiTro;
+export default async function InventoryPage() {
+  const account = await requireStaff();
+  const role = account.tenVaiTro;
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader

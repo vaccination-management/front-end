@@ -4,13 +4,14 @@ import { CustomerList } from "@/components/customers/customer-list";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { mockCustomers } from "@/lib/customers";
-import { mockStaffDetail } from "@/lib/mock-data";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Khách hàng",
 };
 
-export default function CustomersPage() {
+export default async function CustomersPage() {
+  const account = await requireStaff();
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -23,7 +24,7 @@ export default function CustomersPage() {
           </Link>
         }
       />
-      <CustomerList customers={mockCustomers} canDelete={mockStaffDetail.tenVaiTro === "ADMIN"} />
+      <CustomerList customers={mockCustomers} canDelete={account.tenVaiTro === "ADMIN"} />
     </div>
   );
 }

@@ -10,7 +10,8 @@ import {
 } from "@/components/schedules/schedule-registrations";
 import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatTime } from "@/lib/format";
-import { mockScheduleRegistrations, mockSchedules, mockStaffDetail } from "@/lib/mock-data";
+import { mockScheduleRegistrations, mockSchedules } from "@/lib/mock-data";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Chi tiết lịch tiêm",
@@ -35,12 +36,13 @@ function InfoItem({ icon, label, children }: { icon: IconName; label: string; ch
 }
 
 export default async function ScheduleDetailPage({ params }: PageProps<"/schedules/[id]">) {
+  const account = await requireStaff();
   const { id } = await params;
   const schedule = mockSchedules.find((s) => String(s.maLichTiem) === id);
   if (!schedule) notFound();
 
   const registrations = mockScheduleRegistrations[schedule.maLichTiem] ?? [];
-  const canManage = mockStaffDetail.tenVaiTro === "ADMIN";
+  const canManage = account.tenVaiTro === "ADMIN";
   const total = schedule.soLuongDuKien ?? 0;
   const percent = total > 0 ? Math.min(100, Math.round((schedule.soChoDaDangKy / total) * 100)) : 0;
 

@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { MyQuestions } from "@/components/my-questions/my-questions";
-import { mockCustomerDetail } from "@/lib/mock-data";
 import { myQuestions } from "@/lib/my-questions";
+import { requireCustomer } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Câu hỏi của tôi",
 };
 
-export default function MyQuestionsPage() {
+export default async function MyQuestionsPage() {
+  const account = await requireCustomer();
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-slate-500">
@@ -25,7 +26,7 @@ export default function MyQuestionsPage() {
           Xem lại các câu hỏi bạn đã gửi và câu trả lời từ đội ngũ tư vấn của trung tâm.
         </p>
       </div>
-      <MyQuestions questions={myQuestions()} accountEmail={mockCustomerDetail.email} />
+      <MyQuestions questions={myQuestions()} accountEmail={account.email} />
     </div>
   );
 }

@@ -5,17 +5,18 @@ import { ChangePasswordCard } from "@/components/profile/change-password-card";
 import { MedicalRecordCard, NextDosesCard } from "@/components/profile/health-cards";
 import { ProfileOverview } from "@/components/profile/profile-overview";
 import {
-  mockCustomerDetail,
   mockMedicalRecord,
   mockNextDoses,
   mockVaccinationHistory,
 } from "@/lib/mock-data";
+import { requireCustomer } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Hồ sơ cá nhân",
 };
 
-export default function CustomerProfilePage() {
+export default async function CustomerProfilePage() {
+  const account = await requireCustomer();
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-slate-500">
@@ -34,7 +35,7 @@ export default function CustomerProfilePage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
-          <ProfileOverview account={mockCustomerDetail} editable />
+          <ProfileOverview account={account} editable />
           <ChangePasswordCard />
         </div>
         <div className="min-w-0 space-y-6">

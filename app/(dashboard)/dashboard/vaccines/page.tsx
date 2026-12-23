@@ -3,14 +3,16 @@ import Link from "next/link";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { StaffVaccineTable } from "@/components/vaccines/staff-vaccine-table";
-import { mockStaffDetail, mockVaccines } from "@/lib/mock-data";
+import { mockVaccines } from "@/lib/mock-data";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Danh mục vắc xin",
 };
 
-export default function StaffVaccinesPage() {
-  const role = mockStaffDetail.tenVaiTro;
+export default async function StaffVaccinesPage() {
+  const account = await requireStaff();
+  const role = account.tenVaiTro;
   const canEdit = ["ADMIN", "NV_TAI_CHINH", "NV_KHO"].includes(role);
   const canDelete = ["ADMIN", "NV_TAI_CHINH"].includes(role);
   return (

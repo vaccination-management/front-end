@@ -4,14 +4,16 @@ import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header
 import { EpidemicList } from "@/components/epidemics/epidemic-list";
 import { Icon } from "@/components/icon";
 import { mockEpidemicRecords } from "@/lib/epidemics";
-import { mockStaffDetail, mockVaccines } from "@/lib/mock-data";
+import { mockVaccines } from "@/lib/mock-data";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Thông tin dịch bệnh",
 };
 
-export default function EpidemicsPage() {
-  const canManage = ["ADMIN", "NV_Y_TE"].includes(mockStaffDetail.tenVaiTro);
+export default async function EpidemicsPage() {
+  const account = await requireStaff();
+  const canManage = ["ADMIN", "NV_Y_TE"].includes(account.tenVaiTro);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EpidemicDetail } from "@/components/epidemics/epidemic-detail";
 import { epidemicParams, findEpidemic } from "@/lib/epidemics";
-import { mockStaffDetail, mockVaccines } from "@/lib/mock-data";
+import { mockVaccines } from "@/lib/mock-data";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Chi tiết dịch bệnh",
@@ -13,6 +14,7 @@ export function generateStaticParams() {
 }
 
 export default async function EpidemicDetailPage({ params }: PageProps<"/epidemics/[id]">) {
+  const account = await requireStaff();
   const { id } = await params;
   const epidemic = findEpidemic(id);
   if (!epidemic) notFound();
@@ -21,7 +23,7 @@ export default async function EpidemicDetailPage({ params }: PageProps<"/epidemi
     <EpidemicDetail
       epidemic={epidemic}
       vaccine={vaccine}
-      canManage={["ADMIN", "NV_Y_TE"].includes(mockStaffDetail.tenVaiTro)}
+      canManage={["ADMIN", "NV_Y_TE"].includes(account.tenVaiTro)}
     />
   );
 }
