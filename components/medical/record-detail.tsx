@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSuccess } from "@/components/ui/form-field";
 import { formatAge, formatDate, formatDateTime, GENDER_LABELS, RECORD_TYPE } from "@/lib/format";
 import { deleteVaccinationHistoryAction } from "@/lib/api/staff-medical-actions";
-import { computeNextDoses } from "@/lib/mock-medical";
+import { computeNextDoses } from "@/lib/next-doses";
 import type { HoSoBenhAnResponse, LichSuTiemKeDonResponse, LoaiBanGhi, NguoiDungResponse } from "@/lib/types";
 import { useNowIsoDateTime, useTodayIso } from "@/lib/use-today";
 

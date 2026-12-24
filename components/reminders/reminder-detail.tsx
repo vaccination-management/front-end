@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormAlert, FormSuccess } from "@/components/ui/form-field";
 import { formatDate, formatDateTime, RECORD_TYPE } from "@/lib/format";
-import type { PlannedDose } from "@/lib/mock-medical";
+import type { PlannedDose } from "@/lib/next-doses";
 import type { NhacLichTiemResponse } from "@/lib/reminders";
 import { deleteReminderAction, sendReminderAction } from "@/lib/api/staff-care-actions";
 import type { NguoiDungResponse } from "@/lib/types";

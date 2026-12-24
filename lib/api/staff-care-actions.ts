@@ -3,7 +3,7 @@
 import type { ThacMacTuVanResponse } from "@/lib/consultations";
 import type { ThongTinDichBenhRequest } from "@/lib/epidemics";
 import type { LoaiPhanHoiResponse } from "@/lib/feedback";
-import type { PlannedDose } from "@/lib/mock-medical";
+import type { PlannedDose } from "@/lib/next-doses";
 import type { NhacLichTiemRequest, NhacLichTiemResponse } from "@/lib/reminders";
 import type { ThongTinDichBenhResponse } from "@/lib/types";
 import { apiCall, type ApiResult } from "./server";

@@ -1,7 +1,4 @@
-import type { ApiResult } from "./mock-api";
-import { mockSchedules, mockVaccines } from "./mock-data";
-import type { VacXinResponse } from "./types";
-import { nowIsoDateTime, rules, type Rule } from "./validation";
+import { rules, type Rule } from "./validation";
 
 export interface VacXinRequest {
   tenVacXin: string;
@@ -59,46 +56,3 @@ export const vaccineRules = {
   price: <T>(): Rule<T>[] => [rules.required<T>(VACCINE_MESSAGES.priceRequired)],
   unit: <T>(): Rule<T>[] => [rules.maxLength<T>(VACCINE_LIMITS.unit, VACCINE_MESSAGES.unitMax)],
 };
-
-const wait = (ms = 700) => new Promise((resolve) => setTimeout(resolve, ms));
-let nextVaccineId = 40;
-
-function conflict(message: string, path: string): ApiResult<never> {
-  return {
-    ok: false,
-    error: { timestamp: new Date().toISOString(), status: 409, error: "Conflict", message, path },
-  };
-}
-
-export async function mockSaveVaccine(
-  request: VacXinRequest,
-  existing: VacXinResponse | null,
-): Promise<ApiResult<VacXinResponse>> {
-  await wait();
-  const path = existing ? `/api/v1/vaccines/${existing.maVacXin}` : "/api/v1/vaccines";
-  const license = request.soGiayPhep?.toLowerCase();
-  if (
-    license &&
-    mockVaccines.some((v) => v.maVacXin !== existing?.maVacXin && v.soGiayPhep?.toLowerCase() === license)
-  )
-    return conflict(VACCINE_MESSAGES.duplicateLicense, path);
-  return {
-    ok: true,
-    data: {
-      maVacXin: existing?.maVacXin ?? nextVaccineId++,
-      ...request,
-      soLuongTon: existing?.soLuongTon ?? 0,
-      tinhTrang: existing?.tinhTrang ?? "HET_HANG",
-    },
-  };
-}
-
-export async function mockDeleteVaccine(vaccine: VacXinResponse): Promise<ApiResult<null>> {
-  await wait(600);
-  const path = `/api/v1/vaccines/${vaccine.maVacXin}`;
-  if (vaccine.soLuongTon > 0) return conflict("Vắc xin còn tồn kho, không thể xóa", path);
-  const now = nowIsoDateTime();
-  if (mockSchedules.some((s) => s.maVacXin === vaccine.maVacXin && s.thoiGianTiem.slice(0, 16) > now))
-    return conflict("Vắc xin còn lịch tiêm sắp diễn ra, không thể xóa", path);
-  return { ok: true, data: null };
-}
