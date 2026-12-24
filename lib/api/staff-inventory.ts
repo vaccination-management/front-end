@@ -22,3 +22,6 @@ export const getSupplierTransactions = async (maNhaCungCap?: number) =>
   (await apiGetAll<GiaoDichNhaCungCapResponse>("/supplier-transactions", { maNhaCungCap })).sort((a, b) =>
     b.ngayGiaoDich.localeCompare(a.ngayGiaoDich),
   );
+
+export const getSupplierTransaction = (id: string) =>
+  isId(id) ? apiGetOrNull<GiaoDichNhaCungCapResponse>(`/supplier-transactions/${id}`) : Promise.resolve(null);

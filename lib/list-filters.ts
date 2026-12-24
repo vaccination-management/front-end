@@ -132,3 +132,19 @@ export const PAGE_SIZES = [10, 20, 50, 100];
 
 /** Rows per page when the URL has no `size`; the pagination drops `size` from the URL for this value. */
 export const DEFAULT_PAGE_SIZE = 10;
+
+export interface SupplierTransactionFilters extends Record<string, string> {
+  keyword: string;
+  maNhaCungCap: string;
+  maVacXin: string;
+  tuNgay: string;
+  denNgay: string;
+}
+
+export const emptySupplierTransactionFilters: SupplierTransactionFilters = {
+  keyword: "",
+  maNhaCungCap: "",
+  maVacXin: "",
+  tuNgay: "",
+  denNgay: "",
+};
