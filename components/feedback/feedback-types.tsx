@@ -9,11 +9,10 @@ import {
   FEEDBACK_MESSAGES,
   FEEDBACK_TYPE_LIMITS,
   feedbackTypeRules,
-  mockDeleteFeedbackType,
-  mockSaveFeedbackType,
   type LoaiPhanHoiResponse,
   type PhanHoiCapCaoResponse,
 } from "@/lib/feedback";
+import { deleteFeedbackTypeAction, saveFeedbackTypeAction } from "@/lib/api/staff-care-actions";
 import { formatNumber } from "@/lib/format";
 import { useForm } from "@/lib/use-form";
 import type { Schema } from "@/lib/validation";
@@ -30,12 +29,11 @@ const schema: Schema<TypeValues> = { tenPhanHoi: feedbackTypeRules.name() };
 interface TypeFormProps {
   idPrefix: string;
   type: LoaiPhanHoiResponse | null;
-  types: LoaiPhanHoiResponse[];
   onSaved: (type: LoaiPhanHoiResponse) => void;
   onCancel?: () => void;
 }
 
-function TypeForm({ idPrefix, type, types, onSaved, onCancel }: TypeFormProps) {
+function TypeForm({ idPrefix, type, onSaved, onCancel }: TypeFormProps) {
   const form = useForm<TypeValues>({ initialValues: { tenPhanHoi: type?.tenPhanHoi ?? "" }, schema, idPrefix });
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
@@ -44,7 +42,7 @@ function TypeForm({ idPrefix, type, types, onSaved, onCancel }: TypeFormProps) {
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockSaveFeedbackType(values.tenPhanHoi.trim(), type, types);
+    const result = await saveFeedbackTypeAction(values.tenPhanHoi.trim(), type);
     setSubmitting(false);
     if (!result.ok) {
       if (result.error.message === FEEDBACK_MESSAGES.duplicateTypeName) form.setFieldError("tenPhanHoi", result.error.message);
@@ -112,7 +110,7 @@ export function FeedbackTypes({ types, feedbacks, onChange }: FeedbackTypesProps
   async function confirmDelete() {
     if (!pendingDelete) return;
     setDeleting(true);
-    const result = await mockDeleteFeedbackType(pendingDelete);
+    const result = await deleteFeedbackTypeAction(pendingDelete);
     setDeleting(false);
     if (!result.ok) return;
     onChange(types.filter((t) => t.maLoaiPhanHoi !== pendingDelete.maLoaiPhanHoi));
@@ -127,7 +125,6 @@ export function FeedbackTypes({ types, feedbacks, onChange }: FeedbackTypesProps
           <TypeForm
             idPrefix="loai-moi-"
             type={null}
-            types={types}
             onSaved={(t) => {
               onChange([...types, t]);
               setNotice(`Đã thêm loại phản hồi "${t.tenPhanHoi}".`);
@@ -141,7 +138,6 @@ export function FeedbackTypes({ types, feedbacks, onChange }: FeedbackTypesProps
                 <TypeForm
                   idPrefix={`loai-${t.maLoaiPhanHoi}-`}
                   type={t}
-                  types={types}
                   onCancel={() => setEditingId(null)}
                   onSaved={(saved) => {
                     onChange(types.map((x) => (x.maLoaiPhanHoi === saved.maLoaiPhanHoi ? saved : x)));

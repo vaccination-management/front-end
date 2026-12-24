@@ -10,7 +10,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormAlert, FormSuccess } from "@/components/ui/form-field";
 import { formatDate, formatDateTime, RECORD_TYPE } from "@/lib/format";
 import type { PlannedDose } from "@/lib/mock-medical";
-import { mockDeleteReminder, mockSendReminder, type NhacLichTiemResponse } from "@/lib/reminders";
+import type { NhacLichTiemResponse } from "@/lib/reminders";
+import { deleteReminderAction, sendReminderAction } from "@/lib/api/staff-care-actions";
 import type { NguoiDungResponse } from "@/lib/types";
 import { SendStatusBadge } from "./reminder-list";
 
@@ -54,7 +55,7 @@ export function ReminderDetail({ reminder: initial, customer, doses }: ReminderD
     setSending(true);
     setNotice(null);
     setError(null);
-    const result = await mockSendReminder(reminder);
+    const result = await sendReminderAction(reminder);
     setSending(false);
     if (!result.ok) {
       setError(result.error.message);
@@ -67,7 +68,7 @@ export function ReminderDetail({ reminder: initial, customer, doses }: ReminderD
 
   async function confirmDelete() {
     setDeleting(true);
-    const result = await mockDeleteReminder(reminder);
+    const result = await deleteReminderAction(reminder);
     setDeleting(false);
     if (!result.ok) return;
     setConfirming(false);

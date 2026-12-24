@@ -16,11 +16,9 @@ import {
 } from "@/components/ui/form-field";
 import {
   consultationRules,
-  mockAnswerConsultation,
-  mockDeleteConsultation,
-  mockUpdateConsultationFaq,
   type ThacMacTuVanResponse,
 } from "@/lib/consultations";
+import { answerConsultationAction, deleteConsultationAction, updateConsultationFaqAction } from "@/lib/api/staff-care-actions";
 import { formatDateTime } from "@/lib/format";
 import { useForm } from "@/lib/use-form";
 import { LIMITS, type Schema } from "@/lib/validation";
@@ -59,7 +57,7 @@ export function ConsultationDetail({ question: initial, canDelete }: Consultatio
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockAnswerConsultation(question, values.noiDungTraLoi.trim());
+    const result = await answerConsultationAction(question, values.noiDungTraLoi.trim());
     setSubmitting(false);
     if (!result.ok) {
       form.setFormError(result.error.message);
@@ -74,7 +72,7 @@ export function ConsultationDetail({ question: initial, canDelete }: Consultatio
     setFaqBusy(true);
     setFaqError(null);
     setNotice(null);
-    const result = await mockUpdateConsultationFaq(question, !question.laCauHoiThuongGap);
+    const result = await updateConsultationFaqAction(question, !question.laCauHoiThuongGap);
     setFaqBusy(false);
     if (!result.ok) {
       setFaqError(result.error.message);
@@ -90,7 +88,7 @@ export function ConsultationDetail({ question: initial, canDelete }: Consultatio
 
   async function confirmDelete() {
     setDeleting(true);
-    const result = await mockDeleteConsultation(question);
+    const result = await deleteConsultationAction(question);
     setDeleting(false);
     if (!result.ok) return;
     setConfirming(false);

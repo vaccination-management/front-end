@@ -3,8 +3,7 @@ import Link from "next/link";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { EpidemicList } from "@/components/epidemics/epidemic-list";
 import { Icon } from "@/components/icon";
-import { mockEpidemicRecords } from "@/lib/epidemics";
-import { mockVaccines } from "@/lib/mock-data";
+import { getEpidemics, getVaccines } from "@/lib/api/staff-care";
 import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -28,7 +27,7 @@ export default async function EpidemicsPage() {
           )
         }
       />
-      <EpidemicList epidemics={mockEpidemicRecords} vaccines={mockVaccines} canManage={canManage} />
+      <EpidemicList epidemics={await getEpidemics()} vaccines={await getVaccines()} canManage={canManage} />
     </div>
   );
 }
