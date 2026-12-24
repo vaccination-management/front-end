@@ -15,7 +15,7 @@ import {
 import { PasswordField } from "@/components/ui/password-field";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import { ROLE_LABELS } from "@/lib/format";
-import { mockCreateEmployee } from "@/lib/mock-api";
+import { createEmployeeAction } from "@/lib/api/staff-people-actions";
 import type { CreateEmployeeRequest, NhanVienResponse, VaiTroResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
@@ -85,7 +85,7 @@ export function EmployeeForm({ roles }: { roles: VaiTroResponse[] }) {
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockCreateEmployee(toRequest(values));
+    const result = await createEmployeeAction(toRequest(values));
     setSubmitting(false);
     if (result.ok) {
       setCreated(result.data);

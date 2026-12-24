@@ -8,14 +8,12 @@ import { FieldRow, FormSuccess, ResetFiltersButton, SelectField, TextField } fro
 import {
   ACCOUNT_MESSAGES,
   CUSTOMER_ROLE,
-  isCurrentAccount,
-  mockUpdateAccountRole,
-  mockUpdateAccountStatus,
   roleBadge,
   roleLabel,
   type AccountItem,
   type RoleItem,
 } from "@/lib/accounts";
+import { updateAccountRoleAction, updateAccountStatusAction } from "@/lib/api/staff-people-actions";
 import { ACCOUNT_STATUS } from "@/lib/format";
 import type { TrangThaiTaiKhoan } from "@/lib/types";
 
@@ -36,9 +34,10 @@ interface AccountListProps {
   accounts: AccountItem[];
   roles: RoleItem[];
   onChange: (accounts: AccountItem[]) => void;
+  currentAccountId: number;
 }
 
-export function AccountList({ accounts, roles, onChange }: AccountListProps) {
+export function AccountList({ accounts, roles, onChange, currentAccountId }: AccountListProps) {
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [statusTarget, setStatusTarget] = useState<AccountItem | null>(null);
   const [roleTarget, setRoleTarget] = useState<AccountItem | null>(null);
@@ -87,7 +86,7 @@ export function AccountList({ accounts, roles, onChange }: AccountListProps) {
     const next: TrangThaiTaiKhoan = statusTarget.trangThai === "HOAT_DONG" ? "BI_KHOA" : "HOAT_DONG";
     setBusy(true);
     setDialogError(null);
-    const result = await mockUpdateAccountStatus(statusTarget, next);
+    const result = await updateAccountStatusAction(statusTarget, next);
     setBusy(false);
     if (!result.ok) {
       setDialogError(result.error.message);
@@ -111,7 +110,7 @@ export function AccountList({ accounts, roles, onChange }: AccountListProps) {
     }
     setBusy(true);
     setDialogError(null);
-    const result = await mockUpdateAccountRole(roleTarget, role);
+    const result = await updateAccountRoleAction(roleTarget, role);
     setBusy(false);
     if (!result.ok) {
       setDialogError(result.error.message);
@@ -213,7 +212,7 @@ export function AccountList({ accounts, roles, onChange }: AccountListProps) {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {visible.map((a) => {
-                const self = isCurrentAccount(a);
+                const self = a.maTaiKhoan === currentAccountId;
                 const locked = a.trangThai === "BI_KHOA";
                 const profileHref =
                   a.maNhanVien != null ? `/employees/${a.maNhanVien}` : a.maNguoiDung != null ? `/customers/${a.maNguoiDung}` : null;

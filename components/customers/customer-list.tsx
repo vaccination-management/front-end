@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Icon } from "@/components/icon";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSuccess, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
-import { mockDeleteCustomer } from "@/lib/customers";
+import { deleteCustomerAction } from "@/lib/api/staff-people-actions";
 import { formatAge, formatDate, GENDER_LABELS, getInitials } from "@/lib/format";
 import type { NguoiDungResponse } from "@/lib/types";
 import { useTodayIso } from "@/lib/use-today";
@@ -58,7 +58,7 @@ export function CustomerList({ customers: initial, canDelete }: CustomerListProp
     if (!pendingDelete) return;
     setDeleting(true);
     setDeleteError(null);
-    const result = await mockDeleteCustomer(pendingDelete);
+    const result = await deleteCustomerAction(pendingDelete);
     setDeleting(false);
     if (!result.ok) {
       setDeleteError(result.error.message);

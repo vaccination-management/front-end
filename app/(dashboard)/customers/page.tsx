@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CustomerList } from "@/components/customers/customer-list";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
-import { mockCustomers } from "@/lib/customers";
+import { getCustomers } from "@/lib/api/staff-people";
 import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -24,7 +24,7 @@ export default async function CustomersPage() {
           </Link>
         }
       />
-      <CustomerList customers={mockCustomers} canDelete={account.tenVaiTro === "ADMIN"} />
+      <CustomerList customers={await getCustomers()} canDelete={account.tenVaiTro === "ADMIN"} />
     </div>
   );
 }

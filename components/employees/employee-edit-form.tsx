@@ -6,7 +6,7 @@ import { AuthResult, primaryActionClass } from "@/components/auth/auth-result";
 import { Icon } from "@/components/icon";
 import { Card } from "@/components/ui/card";
 import { FormAlert, secondaryButtonClass, SubmitButton } from "@/components/ui/form-field";
-import { mockUpdateEmployee } from "@/lib/mock-api";
+import { updateEmployeeAction } from "@/lib/api/staff-people-actions";
 import type { NhanVienResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { EmployeeProfileCard, employeeProfileSchema, type EmployeeProfileValues } from "./employee-profile-card";
@@ -30,7 +30,7 @@ export function EmployeeEditForm({ employee }: { employee: NhanVienResponse }) {
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockUpdateEmployee(employee, {
+    const result = await updateEmployeeAction(employee, {
       hoTen: values.hoTen.trim(),
       cmnd: values.cmnd.trim(),
       diaChi: values.diaChi.trim(),

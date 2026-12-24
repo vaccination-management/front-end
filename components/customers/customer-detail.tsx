@@ -8,7 +8,8 @@ import { Icon, type IconName } from "@/components/icon";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSuccess, TextField } from "@/components/ui/form-field";
-import { CUSTOMER_MESSAGES, mockCreateCustomerAccount, mockDeleteCustomer } from "@/lib/customers";
+import { createCustomerAccountAction, deleteCustomerAction } from "@/lib/api/staff-people-actions";
+import { CUSTOMER_MESSAGES } from "@/lib/customers";
 import { formatAge, formatDate, GENDER_LABELS, getInitials } from "@/lib/format";
 import type { HoSoBenhAnResponse, NguoiDungResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
@@ -87,7 +88,7 @@ export function CustomerDetail({ customer: initial, record, shotCount, canCreate
   async function createAccount() {
     if (!accountForm.validate()) return;
     setBusy(true);
-    const result = await mockCreateCustomerAccount(customer, {
+    const result = await createCustomerAccountAction(customer, {
       tenDangNhap: accountForm.values.tenDangNhap.trim(),
       email: accountForm.values.email.trim(),
     });
@@ -107,7 +108,7 @@ export function CustomerDetail({ customer: initial, record, shotCount, canCreate
 
   async function deleteCustomer() {
     setBusy(true);
-    const result = await mockDeleteCustomer(customer);
+    const result = await deleteCustomerAction(customer);
     setBusy(false);
     if (!result.ok) {
       setDialogError(result.error.message);

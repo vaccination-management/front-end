@@ -15,8 +15,6 @@ import {
 import {
   ACCOUNT_MESSAGES,
   isSystemRole,
-  mockDeleteRole,
-  mockSaveRole,
   ROLE_LIMITS,
   roleBadge,
   roleLabel,
@@ -24,6 +22,7 @@ import {
   type AccountItem,
   type RoleItem,
 } from "@/lib/accounts";
+import { deleteRoleAction, saveRoleAction } from "@/lib/api/staff-people-actions";
 import { formatNumber } from "@/lib/format";
 import { useForm } from "@/lib/use-form";
 import type { Schema } from "@/lib/validation";
@@ -40,12 +39,11 @@ const schema: Schema<RoleValues> = { tenVaiTro: roleRules.name(), moTa: roleRule
 
 interface RoleFormProps {
   role: RoleItem | null;
-  roles: RoleItem[];
   onSaved: (role: RoleItem) => void;
   onCancel: () => void;
 }
 
-function RoleForm({ role, roles, onSaved, onCancel }: RoleFormProps) {
+function RoleForm({ role, onSaved, onCancel }: RoleFormProps) {
   const system = role !== null && isSystemRole(role.tenVaiTro);
   const form = useForm<RoleValues>({
     initialValues: { tenVaiTro: role?.tenVaiTro ?? "", moTa: role?.moTa ?? "" },
@@ -59,11 +57,7 @@ function RoleForm({ role, roles, onSaved, onCancel }: RoleFormProps) {
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockSaveRole(
-      { tenVaiTro: values.tenVaiTro.trim(), moTa: values.moTa.trim() || null },
-      role,
-      roles,
-    );
+    const result = await saveRoleAction({ tenVaiTro: values.tenVaiTro.trim(), moTa: values.moTa.trim() || null }, role);
     setSubmitting(false);
     if (!result.ok) {
       if (result.error.message === ACCOUNT_MESSAGES.roleNameTaken) form.setFieldError("tenVaiTro", result.error.message);
@@ -142,7 +136,7 @@ export function RoleList({ roles, accounts, onChange }: RoleListProps) {
     if (!pendingDelete) return;
     setDeleting(true);
     setDeleteError(null);
-    const result = await mockDeleteRole(pendingDelete, accounts);
+    const result = await deleteRoleAction(pendingDelete);
     setDeleting(false);
     if (!result.ok) {
       setDeleteError(result.error.message);
@@ -158,7 +152,6 @@ export function RoleList({ roles, accounts, onChange }: RoleListProps) {
       <RoleForm
         key={editing === "new" ? "new" : editing.maVaiTro}
         role={editing === "new" ? null : editing}
-        roles={roles}
         onCancel={() => setEditing(null)}
         onSaved={(saved) => {
           const exists = roles.some((r) => r.maVaiTro === saved.maVaiTro);

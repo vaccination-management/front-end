@@ -8,7 +8,13 @@ import { RoleList } from "./role-list";
 
 type Tab = "accounts" | "roles";
 
-export function AccountsWorkspace({ accounts: initialAccounts, roles: initialRoles }: { accounts: AccountItem[]; roles: RoleItem[] }) {
+interface AccountsWorkspaceProps {
+  accounts: AccountItem[];
+  roles: RoleItem[];
+  currentAccountId: number;
+}
+
+export function AccountsWorkspace({ accounts: initialAccounts, roles: initialRoles, currentAccountId }: AccountsWorkspaceProps) {
   const [tab, setTab] = useState<Tab>("accounts");
   const [accounts, setAccounts] = useState(initialAccounts);
   const [roles, setRoles] = useState(initialRoles);
@@ -41,7 +47,7 @@ export function AccountsWorkspace({ accounts: initialAccounts, roles: initialRol
         })}
       </div>
       <div role="tabpanel">
-        {tab === "accounts" && <AccountList accounts={accounts} roles={roles} onChange={setAccounts} />}
+        {tab === "accounts" && <AccountList accounts={accounts} roles={roles} onChange={setAccounts} currentAccountId={currentAccountId} />}
         {tab === "roles" && <RoleList roles={roles} accounts={accounts} onChange={setRoles} />}
       </div>
     </div>

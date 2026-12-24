@@ -14,7 +14,8 @@ import {
   SubmitButton,
   TextField,
 } from "@/components/ui/form-field";
-import { CUSTOMER_MESSAGES, mockSaveCustomer } from "@/lib/customers";
+import { saveCustomerAction } from "@/lib/api/staff-people-actions";
+import { CUSTOMER_MESSAGES } from "@/lib/customers";
 import { GENDER_LABELS } from "@/lib/format";
 import type { GioiTinh, NguoiDungResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
@@ -68,7 +69,7 @@ export function CustomerForm({ customer }: { customer: NguoiDungResponse | null 
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockSaveCustomer(
+    const result = await saveCustomerAction(
       {
         hoTen: values.hoTen.trim(),
         ngaySinh: values.ngaySinh || null,
