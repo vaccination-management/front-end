@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { StatusBadge } from "@/components/dashboard/widgets";
 import { Icon } from "@/components/icon";
 import {
@@ -15,64 +15,26 @@ import {
 } from "@/components/ui/form-field";
 import { formatCurrency, formatDateTime, REGISTRATION_STATUS } from "@/lib/format";
 import { confirmRegistrationAction } from "@/lib/api/staff-schedules-actions";
+import type { PageInfo } from "@/lib/api/paging";
+import { Pagination } from "@/components/ui/pagination";
 import type { DangKyTiemResponse, TrangThaiDangKy, VacXinResponse } from "@/lib/types";
-import { useDefaultToday, useTodayIso } from "@/lib/use-today";
-
-interface Filters {
-  keyword: string;
-  trangThai: TrangThaiDangKy | "";
-  maVacXin: string;
-  tuNgay: string;
-  denNgay: string;
-}
-
-const emptyFilters: Filters = { keyword: "", trangThai: "", maVacXin: "", tuNgay: "", denNgay: "" };
-const statuses = Object.keys(REGISTRATION_STATUS) as TrangThaiDangKy[];
-
-function matches(r: DangKyTiemResponse, f: Filters) {
-  const k = f.keyword.trim().toLowerCase();
-  if (k && ![r.tenNguoiDung, r.soDienThoai?.replace(/\s/g, "")].some((v) => v?.toLowerCase().includes(k.replace(/\s/g, ""))))
-    return false;
-  if (f.trangThai && r.trangThai !== f.trangThai) return false;
-  if (f.maVacXin && String(r.maVacXin) !== f.maVacXin) return false;
-  const day = r.ngayDangKy.slice(0, 10);
-  if (f.tuNgay && day < f.tuNgay) return false;
-  if (f.denNgay && day > f.denNgay) return false;
-  return true;
-}
+import { emptyRegistrationFilters, REGISTRATION_STATUSES, type RegistrationFilters } from "@/lib/list-filters";
+import { useSyncedList, useUrlFilters } from "@/lib/use-url-filters";
 
 interface RegistrationListProps {
   registrations: DangKyTiemResponse[];
+  info: PageInfo;
+  counts: Record<TrangThaiDangKy | "ALL", number>;
+  filters: RegistrationFilters;
   vaccines: VacXinResponse[];
 }
 
-export function RegistrationList({ registrations: initial, vaccines }: RegistrationListProps) {
-  const [registrations, setRegistrations] = useState(initial);
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
+export function RegistrationList({ registrations: items, info, counts, filters: initial, vaccines }: RegistrationListProps) {
+  const [registrations, setRegistrations] = useSyncedList(items);
+  const { filters, setFilter, reset, isDefault, pending } = useUrlFilters(initial, emptyRegistrationFilters, ["keyword"]);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const today = useTodayIso();
-
-  const setFilter = useCallback(
-    <K extends keyof Filters>(field: K, value: Filters[K]) => setFilters((prev) => ({ ...prev, [field]: value })),
-    [],
-  );
-  const applyDefaultTo = useCallback((value: string) => setFilter("denNgay", value), [setFilter]);
-  useDefaultToday(filters.denNgay, applyDefaultTo);
-
-  const defaults: Filters = { ...emptyFilters, denNgay: today ?? "" };
-  const isDefault = (Object.keys(defaults) as (keyof Filters)[]).every((k) => filters[k] === defaults[k]);
-
-  const inRange = useMemo(
-    () => registrations.filter((r) => matches(r, { ...filters, trangThai: "" })),
-    [registrations, filters],
-  );
-  const visible = filters.trangThai ? inRange.filter((r) => r.trangThai === filters.trangThai) : inRange;
-  const counts = statuses.reduce<Record<TrangThaiDangKy, number>>(
-    (acc, s) => ({ ...acc, [s]: inRange.filter((r) => r.trangThai === s).length }),
-    {} as Record<TrangThaiDangKy, number>,
-  );
 
   async function confirm(reg: DangKyTiemResponse) {
     setBusyId(reg.maDangKy);
@@ -143,9 +105,9 @@ export function RegistrationList({ registrations: initial, vaccines }: Registrat
                 !filters.trangThai ? "bg-teal-700 text-white ring-teal-700" : "bg-white text-slate-600 ring-slate-300 hover:bg-slate-50"
               }`}
             >
-              Tất cả <span className="tabular-nums">{inRange.length}</span>
+              Tất cả <span className="tabular-nums">{counts.ALL}</span>
             </button>
-            {statuses.map((s) => {
+            {REGISTRATION_STATUSES.map((s) => {
               const active = filters.trangThai === s;
               return (
                 <button
@@ -162,14 +124,14 @@ export function RegistrationList({ registrations: initial, vaccines }: Registrat
               );
             })}
           </div>
-          <ResetFiltersButton onClick={() => setFilters(defaults)} disabled={isDefault} />
+          <ResetFiltersButton onClick={reset} disabled={isDefault} />
         </div>
       </section>
 
       <FormSuccess message={notice} />
       <FormAlert message={error} />
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity ${pending ? "opacity-60" : ""}`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1000px] text-left text-sm">
             <thead>
@@ -184,7 +146,7 @@ export function RegistrationList({ registrations: initial, vaccines }: Registrat
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {visible.map((r) => (
+              {registrations.map((r) => (
                 <tr key={r.maDangKy} className="transition hover:bg-slate-50/70">
                   <td className="px-5 py-3">
                     <Link href={`/registrations/${r.maDangKy}`} className="font-medium text-slate-900 hover:text-teal-700">
@@ -246,7 +208,7 @@ export function RegistrationList({ registrations: initial, vaccines }: Registrat
             </tbody>
           </table>
         </div>
-        {visible.length === 0 && (
+        {registrations.length === 0 && (
           <div className="flex flex-col items-center px-5 py-14 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
               <Icon name="clipboardCheck" className="size-6" />
@@ -255,6 +217,7 @@ export function RegistrationList({ registrations: initial, vaccines }: Registrat
             <p className="mt-1 text-sm text-slate-500">Thử đổi trạng thái hoặc mở rộng khoảng ngày đăng ký.</p>
           </div>
         )}
+        {info.totalElements > 0 && <Pagination info={info} label="đăng ký" />}
       </section>
     </div>
   );

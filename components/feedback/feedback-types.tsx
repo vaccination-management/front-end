@@ -10,7 +10,6 @@ import {
   FEEDBACK_TYPE_LIMITS,
   feedbackTypeRules,
   type LoaiPhanHoiResponse,
-  type PhanHoiCapCaoResponse,
 } from "@/lib/feedback";
 import { deleteFeedbackTypeAction, saveFeedbackTypeAction } from "@/lib/api/staff-care-actions";
 import { formatNumber } from "@/lib/format";
@@ -95,17 +94,17 @@ function TypeForm({ idPrefix, type, onSaved, onCancel }: TypeFormProps) {
 
 interface FeedbackTypesProps {
   types: LoaiPhanHoiResponse[];
-  feedbacks: PhanHoiCapCaoResponse[];
+  usageByType: Record<number, number>;
   onChange: (types: LoaiPhanHoiResponse[]) => void;
 }
 
-export function FeedbackTypes({ types, feedbacks, onChange }: FeedbackTypesProps) {
+export function FeedbackTypes({ types, usageByType, onChange }: FeedbackTypesProps) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [pendingDelete, setPendingDelete] = useState<LoaiPhanHoiResponse | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const closeDialog = useCallback(() => setPendingDelete(null), []);
-  const usage = (id: number) => feedbacks.filter((f) => f.maLoaiPhanHoi === id).length;
+  const usage = (id: number) => usageByType[id] ?? 0;
 
   async function confirmDelete() {
     if (!pendingDelete) return;

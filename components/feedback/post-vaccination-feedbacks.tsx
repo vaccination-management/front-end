@@ -1,73 +1,43 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Icon } from "@/components/icon";
 import { compactFieldClass, FieldRow, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
 import type { PhanHoiSauTiemResponse } from "@/lib/feedback";
 import { formatDateTime } from "@/lib/format";
 import type { VacXinResponse } from "@/lib/types";
-import { useDefaultToday, useTodayIso } from "@/lib/use-today";
-
-interface Filters {
-  keyword: string;
-  maVacXin: string;
-  maLoKho: string;
-  tuNgay: string;
-  denNgay: string;
-}
-
-const emptyFilters: Filters = { keyword: "", maVacXin: "", maLoKho: "", tuNgay: "", denNgay: "" };
+import type { PageInfo } from "@/lib/api/paging";
+import { Pagination } from "@/components/ui/pagination";
+import { emptyPostFeedbackFilters, LOT_WINDOW_DAYS, type PostFeedbackFilters } from "@/lib/list-filters";
+import { useUrlFilters } from "@/lib/use-url-filters";
 
 interface PostVaccinationFeedbacksProps {
   feedbacks: PhanHoiSauTiemResponse[];
+  /** Feedback of the last LOT_WINDOW_DAYS days, used for the lot list and the most-reported lot. */
+  recent: PhanHoiSauTiemResponse[];
+  info: PageInfo;
+  filters: PostFeedbackFilters;
   vaccines: VacXinResponse[];
 }
 
-export function PostVaccinationFeedbacks({ feedbacks, vaccines }: PostVaccinationFeedbacksProps) {
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
+export function PostVaccinationFeedbacks({ feedbacks, recent, info, filters: initial, vaccines }: PostVaccinationFeedbacksProps) {
+  const { filters, setFilter, setFilters, reset, isDefault, pending } = useUrlFilters(initial, emptyPostFeedbackFilters, [
+    "keyword",
+  ]);
   const [expanded, setExpanded] = useState<number | null>(null);
-  const today = useTodayIso();
-
-  const setFilter = useCallback(
-    <K extends keyof Filters>(field: K, value: Filters[K]) => setFilters((prev) => ({ ...prev, [field]: value })),
-    [],
-  );
-  const applyDefaultTo = useCallback((value: string) => setFilter("denNgay", value), [setFilter]);
-  useDefaultToday(filters.denNgay, applyDefaultTo);
-  const defaults: Filters = { ...emptyFilters, denNgay: today ?? "" };
-  const isDefault = (Object.keys(defaults) as (keyof Filters)[]).every((k) => filters[k] === defaults[k]);
 
   const lots = useMemo(() => {
     const map = new Map<number, { soLo: string; tenVacXin: string; maVacXin: number; count: number }>();
-    for (const f of feedbacks) {
-      if (f.maLoKho == null || !f.soLo) continue;
+    const add = (f: PhanHoiSauTiemResponse, count: number) => {
+      if (f.maLoKho == null || !f.soLo) return;
       const cur = map.get(f.maLoKho);
-      map.set(f.maLoKho, { soLo: f.soLo, tenVacXin: f.tenVacXin, maVacXin: f.maVacXin, count: (cur?.count ?? 0) + 1 });
-    }
+      map.set(f.maLoKho, { soLo: f.soLo, tenVacXin: f.tenVacXin, maVacXin: f.maVacXin, count: (cur?.count ?? 0) + count });
+    };
+    for (const f of recent) add(f, 1);
+    for (const f of feedbacks) add(f, 0);
     return [...map.entries()].map(([maLoKho, l]) => ({ maLoKho, ...l })).sort((a, b) => b.count - a.count);
-  }, [feedbacks]);
-
-  const visible = useMemo(() => {
-    const k = filters.keyword.trim().toLowerCase().replace(/\s/g, "");
-    return feedbacks
-      .filter((f) => {
-        if (
-          k &&
-          ![f.tenNguoiDung, f.soDienThoai, f.ketQuaTrieuChung].some((v) =>
-            v?.toLowerCase().replace(/\s/g, "").includes(k),
-          )
-        )
-          return false;
-        if (filters.maVacXin && String(f.maVacXin) !== filters.maVacXin) return false;
-        if (filters.maLoKho && String(f.maLoKho) !== filters.maLoKho) return false;
-        const day = f.ngayGui.slice(0, 10);
-        if (filters.tuNgay && day < filters.tuNgay) return false;
-        if (filters.denNgay && day > filters.denNgay) return false;
-        return true;
-      })
-      .sort((a, b) => b.ngayGui.localeCompare(a.ngayGui));
-  }, [feedbacks, filters]);
+  }, [recent, feedbacks]);
 
   const lotOptions = lots
     .filter((l) => !filters.maVacXin || String(l.maVacXin) === filters.maVacXin)
@@ -81,14 +51,14 @@ export function PostVaccinationFeedbacks({ feedbacks, vaccines }: PostVaccinatio
           <span className="flex items-start gap-2">
             <Icon name="alertTriangle" className="mt-0.5 size-4 shrink-0" />
             <span>
-              Lô <strong>{topLot.soLo}</strong> ({topLot.tenVacXin}) có <strong>{topLot.count}</strong> phản hồi sau tiêm,
-              nhiều nhất trong các lô.
+              Lô <strong>{topLot.soLo}</strong> ({topLot.tenVacXin}) có <strong>{topLot.count}</strong> phản hồi sau tiêm trong{" "}
+              {LOT_WINDOW_DAYS} ngày qua, nhiều nhất trong các lô.
             </span>
           </span>
           <button
             type="button"
             className="font-semibold text-amber-900 underline-offset-2 hover:underline"
-            onClick={() => setFilters({ ...defaults, maLoKho: String(topLot.maLoKho) })}
+            onClick={() => setFilters({ ...emptyPostFeedbackFilters, maLoKho: String(topLot.maLoKho) })}
           >
             Truy vết lô này
           </button>
@@ -114,7 +84,7 @@ export function PostVaccinationFeedbacks({ feedbacks, vaccines }: PostVaccinatio
               placeholder="Tất cả vắc xin"
               options={vaccines.map((v) => ({ value: String(v.maVacXin), label: v.tenVacXin }))}
               value={filters.maVacXin}
-              onChange={(e) => setFilters((prev) => ({ ...prev, maVacXin: e.target.value, maLoKho: "" }))}
+              onChange={(e) => setFilters({ ...filters, maVacXin: e.target.value, maLoKho: "" })}
             />
           </div>
           <div className="w-full sm:w-56">
@@ -150,13 +120,15 @@ export function PostVaccinationFeedbacks({ feedbacks, vaccines }: PostVaccinatio
         </FieldRow>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
           <p className="text-slate-600">
-            <strong className="text-slate-900">{visible.length}</strong> phản hồi sau tiêm
+            <strong className="text-slate-900">{info.totalElements}</strong> phản hồi sau tiêm
           </p>
-          <ResetFiltersButton onClick={() => setFilters(defaults)} disabled={isDefault} />
+          <ResetFiltersButton onClick={reset} disabled={isDefault} />
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section
+        className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity ${pending ? "opacity-60" : ""}`}
+      >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] text-left text-sm">
             <thead>
@@ -169,7 +141,7 @@ export function PostVaccinationFeedbacks({ feedbacks, vaccines }: PostVaccinatio
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {visible.map((f) => {
+              {feedbacks.map((f) => {
                 const open = expanded === f.maPhanHoi;
                 return (
                   <tr
@@ -196,7 +168,7 @@ export function PostVaccinationFeedbacks({ feedbacks, vaccines }: PostVaccinatio
                           title="Lọc theo lô này"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setFilters({ ...defaults, maLoKho: String(f.maLoKho) });
+                            setFilters({ ...emptyPostFeedbackFilters, maLoKho: String(f.maLoKho) });
                           }}
                         >
                           Lô {f.soLo}
@@ -225,7 +197,7 @@ export function PostVaccinationFeedbacks({ feedbacks, vaccines }: PostVaccinatio
             </tbody>
           </table>
         </div>
-        {visible.length === 0 && (
+        {feedbacks.length === 0 && (
           <div className="flex flex-col items-center px-5 py-14 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
               <Icon name="messageHeart" className="size-6" />
@@ -234,6 +206,7 @@ export function PostVaccinationFeedbacks({ feedbacks, vaccines }: PostVaccinatio
             <p className="mt-1 text-sm text-slate-500">Thử đổi vắc xin, lô hoặc khoảng ngày.</p>
           </div>
         )}
+      {info.totalElements > 0 && <Pagination info={info} label="phản hồi" />}
       </section>
     </div>
   );

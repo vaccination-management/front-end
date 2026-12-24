@@ -3,14 +3,27 @@ import Link from "next/link";
 import { TransactionList } from "@/components/customer-transactions/transaction-list";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
-import { getCustomerTransactions, getVaccines } from "@/lib/api/staff-finance";
+import { dateParam, getPage, idParam, pageInfo, param } from "@/lib/api/paging";
+import { getVaccines } from "@/lib/api/staff-finance";
+import type { GiaoDichKhachHangResponse } from "@/lib/customer-transactions";
+import type { TransactionFilters } from "@/lib/list-filters";
 
 export const metadata: Metadata = {
   title: "Giao dịch khách hàng",
 };
 
-export default async function CustomerTransactionsPage() {
-  const [transactions, vaccines] = await Promise.all([getCustomerTransactions(), getVaccines()]);
+export default async function CustomerTransactionsPage({ searchParams }: PageProps<"/customer-transactions">) {
+  const params = await searchParams;
+  const filters: TransactionFilters = {
+    keyword: param(params, "keyword"),
+    maVacXin: idParam(params, "maVacXin"),
+    tuNgay: dateParam(params, "tuNgay"),
+    denNgay: dateParam(params, "denNgay"),
+  };
+  const [page, vaccines] = await Promise.all([
+    getPage<GiaoDichKhachHangResponse>("/customer-transactions", params, filters),
+    getVaccines(),
+  ]);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -23,7 +36,7 @@ export default async function CustomerTransactionsPage() {
           </Link>
         }
       />
-      <TransactionList transactions={transactions} vaccines={vaccines} />
+      <TransactionList transactions={page.content} info={pageInfo(page, params)} filters={filters} vaccines={vaccines} />
     </div>
   );
 }

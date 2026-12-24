@@ -3,13 +3,18 @@ import Link from "next/link";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { RecordSearch } from "@/components/medical/record-search";
-import { getMedicalRecords } from "@/lib/api/staff-medical";
+import { getPage, idParam, pageInfo, param } from "@/lib/api/paging";
+import type { MedicalRecordFilters } from "@/lib/list-filters";
+import type { HoSoBenhAnResponse } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Hồ sơ bệnh án",
 };
 
-export default async function MedicalRecordsPage() {
+export default async function MedicalRecordsPage({ searchParams }: PageProps<"/medical-records">) {
+  const params = await searchParams;
+  const filters: MedicalRecordFilters = { maNguoiDung: idParam(params, "maNguoiDung"), keyword: param(params, "keyword") };
+  const page = await getPage<HoSoBenhAnResponse>("/medical-records", params, filters);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -22,7 +27,7 @@ export default async function MedicalRecordsPage() {
           </Link>
         }
       />
-      <RecordSearch records={await getMedicalRecords()} />
+      <RecordSearch records={page.content} info={pageInfo(page, params)} filters={filters} />
     </div>
   );
 }

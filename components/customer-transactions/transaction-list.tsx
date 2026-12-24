@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { Icon } from "@/components/icon";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -16,64 +16,28 @@ import type { GiaoDichKhachHangResponse } from "@/lib/customer-transactions";
 import { deleteCustomerTransactionAction } from "@/lib/api/staff-finance-actions";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/format";
 import type { VacXinResponse } from "@/lib/types";
-import { useDefaultToday, useTodayIso } from "@/lib/use-today";
+import { Pagination } from "@/components/ui/pagination";
+import type { PageInfo } from "@/lib/api/paging";
+import { emptyTransactionFilters, type TransactionFilters } from "@/lib/list-filters";
+import { useSyncedList, useUrlFilters } from "@/lib/use-url-filters";
 
 const iconButton =
   "inline-flex size-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800";
 
-interface Filters {
-  keyword: string;
-  maVacXin: string;
-  tuNgay: string;
-  denNgay: string;
-}
-
-const emptyFilters: Filters = { keyword: "", maVacXin: "", tuNgay: "", denNgay: "" };
-
-function matches(t: GiaoDichKhachHangResponse, f: Filters) {
-  const k = f.keyword.trim().toLowerCase().replace(/\s/g, "");
-  if (
-    k &&
-    ![t.maHoaDon, t.tenNguoiDung, t.soDienThoai].some((v) => v?.toLowerCase().replace(/\s/g, "").includes(k))
-  )
-    return false;
-  if (f.maVacXin && String(t.maVacXin) !== f.maVacXin) return false;
-  const day = t.ngayGiaoDich.slice(0, 10);
-  if (f.tuNgay && day < f.tuNgay) return false;
-  if (f.denNgay && day > f.denNgay) return false;
-  return true;
-}
-
 interface TransactionListProps {
   transactions: GiaoDichKhachHangResponse[];
+  info: PageInfo;
+  filters: TransactionFilters;
   vaccines: VacXinResponse[];
 }
 
-export function TransactionList({ transactions: initial, vaccines }: TransactionListProps) {
-  const [transactions, setTransactions] = useState(initial);
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
+export function TransactionList({ transactions: items, info, filters: initial, vaccines }: TransactionListProps) {
+  const [transactions, setTransactions] = useSyncedList(items);
+  const { filters, setFilter, reset, isDefault, pending } = useUrlFilters(initial, emptyTransactionFilters, ["keyword"]);
   const [pendingDelete, setPendingDelete] = useState<GiaoDichKhachHangResponse | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const today = useTodayIso();
-
-  const setFilter = useCallback(
-    <K extends keyof Filters>(field: K, value: Filters[K]) => setFilters((prev) => ({ ...prev, [field]: value })),
-    [],
-  );
-  const applyDefaultTo = useCallback((value: string) => setFilter("denNgay", value), [setFilter]);
-  useDefaultToday(filters.denNgay, applyDefaultTo);
-
-  const defaults: Filters = { ...emptyFilters, denNgay: today ?? "" };
-  const isDefault = (Object.keys(defaults) as (keyof Filters)[]).every((k) => filters[k] === defaults[k]);
-
-  const visible = useMemo(
-    () =>
-      transactions
-        .filter((t) => matches(t, filters))
-        .sort((a, b) => b.ngayGiaoDich.localeCompare(a.ngayGiaoDich) || b.maGiaoDich - a.maGiaoDich),
-    [transactions, filters],
-  );
+  const visible = transactions;
   const total = visible.reduce((sum, t) => sum + t.gia, 0);
   const doses = visible.reduce((sum, t) => sum + t.soLuong, 0);
 
@@ -137,17 +101,17 @@ export function TransactionList({ transactions: initial, vaccines }: Transaction
         </FieldRow>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
           <p className="text-slate-600">
-            <strong className="text-slate-900">{visible.length}</strong> giao dịch ·{" "}
-            <strong className="text-slate-900">{formatNumber(doses)}</strong> liều · tổng thu{" "}
+            <strong className="text-slate-900">{formatNumber(info.totalElements)}</strong> giao dịch · trên trang này{" "}
+            <strong className="text-slate-900">{formatNumber(doses)}</strong> liều, thu{" "}
             <strong className="tabular-nums text-teal-800">{formatCurrency(total)}</strong>
           </p>
-          <ResetFiltersButton onClick={() => setFilters(defaults)} disabled={isDefault} />
+          <ResetFiltersButton onClick={reset} disabled={isDefault} />
         </div>
       </section>
 
       <FormSuccess message={notice} />
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity ${pending ? "opacity-60" : ""}`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1000px] text-left text-sm">
             <thead>
@@ -233,6 +197,7 @@ export function TransactionList({ transactions: initial, vaccines }: Transaction
             <p className="mt-1 text-sm text-slate-500">Thử đổi từ khóa hoặc khoảng ngày.</p>
           </div>
         )}
+        {info.totalElements > 0 && <Pagination info={info} label="giao dịch" />}
       </section>
 
       <ConfirmDialog

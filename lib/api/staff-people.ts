@@ -1,4 +1,4 @@
-import type { AccountItem, RoleItem } from "@/lib/accounts";
+import type { RoleItem } from "@/lib/accounts";
 import type {
   HoSoBenhAnResponse,
   LichSuTiemKeDonResponse,
@@ -33,9 +33,6 @@ export const getEmployee = (id: string) =>
   isId(id) ? apiGetOrNull<NhanVienResponse>(`/employees/${id}`) : Promise.resolve(null);
 
 export const getRoles = () => apiGet<RoleItem[]>("/roles");
-
-export const getAccounts = async () =>
-  (await apiGetAll<AccountItem>("/accounts")).sort((a, b) => b.maTaiKhoan - a.maTaiKhoan);
 
 export const getStaffRoles = async () =>
   ((await getRoles()) as unknown as VaiTroResponse[]).filter((r) => r.tenVaiTro !== "NGUOI_DUNG");

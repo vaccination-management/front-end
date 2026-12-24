@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { Icon } from "@/components/icon";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FieldRow, FormSuccess, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
@@ -16,57 +16,40 @@ import {
 import { updateAccountRoleAction, updateAccountStatusAction } from "@/lib/api/staff-people-actions";
 import { ACCOUNT_STATUS } from "@/lib/format";
 import type { TrangThaiTaiKhoan } from "@/lib/types";
+import type { PageInfo } from "@/lib/api/paging";
+import { Pagination } from "@/components/ui/pagination";
+import { ACCOUNT_STATUSES, emptyAccountFilters, type AccountFilters } from "@/lib/list-filters";
+import { useUrlFilters } from "@/lib/use-url-filters";
 
 const iconButton =
   "inline-flex size-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
-interface Filters {
-  keyword: string;
-  vaiTro: string;
-  loai: "" | "nhan-vien" | "khach-hang";
-  trangThai: TrangThaiTaiKhoan | "";
-}
-
-const emptyFilters: Filters = { keyword: "", vaiTro: "", loai: "", trangThai: "" };
-const statuses = Object.keys(ACCOUNT_STATUS) as TrangThaiTaiKhoan[];
-
 interface AccountListProps {
   accounts: AccountItem[];
+  info: PageInfo;
+  counts: Record<TrangThaiTaiKhoan | "ALL", number>;
+  filters: AccountFilters;
   roles: RoleItem[];
   onChange: (accounts: AccountItem[]) => void;
   currentAccountId: number;
 }
 
-export function AccountList({ accounts, roles, onChange, currentAccountId }: AccountListProps) {
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
+export function AccountList({
+  accounts,
+  info,
+  counts,
+  filters: initial,
+  roles,
+  onChange,
+  currentAccountId,
+}: AccountListProps) {
+  const { filters, setFilter, reset, isDefault, pending } = useUrlFilters(initial, emptyAccountFilters, ["keyword"]);
   const [statusTarget, setStatusTarget] = useState<AccountItem | null>(null);
   const [roleTarget, setRoleTarget] = useState<AccountItem | null>(null);
   const [roleId, setRoleId] = useState("");
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const setFilter = useCallback(
-    <K extends keyof Filters>(field: K, value: Filters[K]) => setFilters((prev) => ({ ...prev, [field]: value })),
-    [],
-  );
-  const isDefault = (Object.keys(emptyFilters) as (keyof Filters)[]).every((k) => filters[k] === emptyFilters[k]);
-
-  const inScope = useMemo(() => {
-    const k = filters.keyword.trim().toLowerCase().replace(/\s/g, "");
-    return accounts.filter((a) => {
-      if (
-        k &&
-        ![a.tenDangNhap, a.email, a.hoTen, a.soDienThoai].some((v) => v?.toLowerCase().replace(/\s/g, "").includes(k))
-      )
-        return false;
-      if (filters.vaiTro && a.tenVaiTro !== filters.vaiTro) return false;
-      if (filters.loai === "nhan-vien" && a.maNhanVien == null) return false;
-      if (filters.loai === "khach-hang" && a.maNguoiDung == null) return false;
-      return true;
-    });
-  }, [accounts, filters.keyword, filters.vaiTro, filters.loai]);
-  const visible = filters.trangThai ? inScope.filter((a) => a.trangThai === filters.trangThai) : inScope;
 
   const closeStatus = useCallback(() => {
     setStatusTarget(null);
@@ -146,19 +129,6 @@ export function AccountList({ accounts, roles, onChange, currentAccountId }: Acc
               onChange={(e) => setFilter("keyword", e.target.value)}
             />
           </div>
-          <div className="w-full sm:w-52">
-            <SelectField
-              id="tk-loai"
-              label="Loại tài khoản"
-              placeholder="Tất cả"
-              options={[
-                { value: "nhan-vien", label: "Nhân viên" },
-                { value: "khach-hang", label: "Khách hàng" },
-              ]}
-              value={filters.loai}
-              onChange={(e) => setFilter("loai", e.target.value as Filters["loai"])}
-            />
-          </div>
           <div className="w-full sm:w-60">
             <SelectField
               id="tk-vai-tro"
@@ -172,10 +142,10 @@ export function AccountList({ accounts, roles, onChange, currentAccountId }: Acc
         </FieldRow>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo trạng thái">
-            {[{ value: "" as const, label: "Tất cả", count: inScope.length }, ...statuses.map((s) => ({
+            {[{ value: "" as const, label: "Tất cả", count: counts.ALL }, ...ACCOUNT_STATUSES.map((s) => ({
               value: s,
               label: ACCOUNT_STATUS[s].label,
-              count: inScope.filter((a) => a.trangThai === s).length,
+              count: counts[s],
             }))].map((t) => (
               <button
                 key={t.value || "all"}
@@ -192,13 +162,15 @@ export function AccountList({ accounts, roles, onChange, currentAccountId }: Acc
               </button>
             ))}
           </div>
-          <ResetFiltersButton onClick={() => setFilters(emptyFilters)} disabled={isDefault} />
+          <ResetFiltersButton onClick={reset} disabled={isDefault} />
         </div>
       </section>
 
       <FormSuccess message={notice} />
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section
+        className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity ${pending ? "opacity-60" : ""}`}
+      >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-left text-sm">
             <thead>
@@ -211,7 +183,7 @@ export function AccountList({ accounts, roles, onChange, currentAccountId }: Acc
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {visible.map((a) => {
+              {accounts.map((a) => {
                 const self = a.maTaiKhoan === currentAccountId;
                 const locked = a.trangThai === "BI_KHOA";
                 const profileHref =
@@ -294,7 +266,7 @@ export function AccountList({ accounts, roles, onChange, currentAccountId }: Acc
             </tbody>
           </table>
         </div>
-        {visible.length === 0 && (
+        {accounts.length === 0 && (
           <div className="flex flex-col items-center px-5 py-14 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
               <Icon name="keyRound" className="size-6" />
@@ -303,6 +275,7 @@ export function AccountList({ accounts, roles, onChange, currentAccountId }: Acc
             <p className="mt-1 text-sm text-slate-500">Thử đổi từ khóa hoặc vai trò.</p>
           </div>
         )}
+      {info.totalElements > 0 && <Pagination info={info} label="tài khoản" />}
       </section>
 
       <ConfirmDialog

@@ -1,39 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { Icon } from "@/components/icon";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSuccess, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
 import { formatCurrency, formatDate, formatTime } from "@/lib/format";
 import { deleteScheduleAction } from "@/lib/api/staff-schedules-actions";
 import type { LichTiemChungResponse, VacXinResponse } from "@/lib/types";
-import { useDefaultToday, useTodayIso } from "@/lib/use-today";
-
-interface Filters {
-  keyword: string;
-  maVacXin: string;
-  diaDiem: string;
-  tuNgay: string;
-  denNgay: string;
-}
-
-const emptyFilters: Filters = { keyword: "", maVacXin: "", diaDiem: "", tuNgay: "", denNgay: "" };
-
-function matches(schedule: LichTiemChungResponse, filters: Filters) {
-  const keyword = filters.keyword.trim().toLowerCase();
-  const day = schedule.thoiGianTiem.slice(0, 10);
-  if (
-    keyword &&
-    ![schedule.tenVacXin, schedule.phongTriBenh, schedule.diaDiem].some((v) => v?.toLowerCase().includes(keyword))
-  )
-    return false;
-  if (filters.maVacXin && String(schedule.maVacXin) !== filters.maVacXin) return false;
-  if (filters.diaDiem && !schedule.diaDiem.toLowerCase().includes(filters.diaDiem.trim().toLowerCase())) return false;
-  if (filters.tuNgay && day < filters.tuNgay) return false;
-  if (filters.denNgay && day > filters.denNgay) return false;
-  return true;
-}
+import { Pagination } from "@/components/ui/pagination";
+import type { PageInfo } from "@/lib/api/paging";
+import { emptyScheduleFilters, type ScheduleFilters } from "@/lib/list-filters";
+import { useSyncedList, useUrlFilters } from "@/lib/use-url-filters";
 
 function SlotBar({ schedule }: { schedule: LichTiemChungResponse }) {
   const total = schedule.soLuongDuKien ?? 0;
@@ -64,27 +42,20 @@ const iconButton =
 
 interface ScheduleListProps {
   schedules: LichTiemChungResponse[];
+  info: PageInfo;
+  filters: ScheduleFilters;
   vaccines: VacXinResponse[];
   canManage: boolean;
 }
 
-export function ScheduleList({ schedules: initialSchedules, vaccines, canManage }: ScheduleListProps) {
-  const [schedules, setSchedules] = useState(initialSchedules);
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
+export function ScheduleList({ schedules: items, info, filters: initial, vaccines, canManage }: ScheduleListProps) {
+  const [schedules, setSchedules] = useSyncedList(items);
+  const { filters, setFilter, reset, isDefault, pending } = useUrlFilters(initial, emptyScheduleFilters, ["keyword", "diaDiem"]);
   const [pendingDelete, setPendingDelete] = useState<LichTiemChungResponse | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const setFilter = useCallback((field: keyof Filters, value: string) => {
-    setFilters((prev) => ({ ...prev, [field]: value }));
-  }, []);
-  const applyDefaultFromDate = useCallback((value: string) => setFilter("tuNgay", value), [setFilter]);
-  useDefaultToday(filters.tuNgay, applyDefaultFromDate);
-  const today = useTodayIso();
-  const defaultFilters: Filters = { ...emptyFilters, tuNgay: today ?? "" };
-
-  const visible = useMemo(() => schedules.filter((s) => matches(s, filters)), [schedules, filters]);
+  const visible = schedules;
   const freeSlots = visible.reduce((sum, s) => sum + (s.soChoConLai ?? 0), 0);
 
   async function confirmDelete() {
@@ -139,6 +110,7 @@ export function ScheduleList({ schedules: initialSchedules, vaccines, canManage 
             id="loc-tu-ngay"
             label="Từ ngày"
             type="date"
+            hint="Bỏ trống: từ hôm nay"
             max={filters.denNgay || undefined}
             value={filters.tuNgay}
             onChange={(e) => setFilter("tuNgay", e.target.value)}
@@ -154,19 +126,16 @@ export function ScheduleList({ schedules: initialSchedules, vaccines, canManage 
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
           <p className="text-slate-600">
-            <strong className="text-slate-900">{visible.length}</strong> buổi tiêm ·{" "}
-            <strong className="tabular-nums text-slate-900">{freeSlots}</strong> chỗ còn trống
+            <strong className="text-slate-900">{info.totalElements}</strong> buổi tiêm · trên trang này còn{" "}
+            <strong className="tabular-nums text-slate-900">{freeSlots}</strong> chỗ trống
           </p>
-          <ResetFiltersButton
-            onClick={() => setFilters(defaultFilters)}
-            disabled={(Object.keys(defaultFilters) as (keyof Filters)[]).every((k) => filters[k] === defaultFilters[k])}
-          />
+          <ResetFiltersButton onClick={reset} disabled={isDefault} />
         </div>
       </section>
 
       <FormSuccess message={notice} />
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity ${pending ? "opacity-60" : ""}`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[880px] text-left text-sm">
             <thead>
@@ -246,6 +215,7 @@ export function ScheduleList({ schedules: initialSchedules, vaccines, canManage 
             <p className="mt-1 text-sm text-slate-500">Thử thay đổi bộ lọc hoặc khoảng thời gian.</p>
           </div>
         )}
+        {info.totalElements > 0 && <Pagination info={info} label="buổi tiêm" />}
       </section>
 
       <ConfirmDialog

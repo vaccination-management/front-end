@@ -1,23 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
 import { Icon } from "@/components/icon";
 import { compactFieldClass, FieldRow, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
 import type { ThacMacTuVanResponse } from "@/lib/consultations";
 import { formatDateTime } from "@/lib/format";
+import type { PageInfo } from "@/lib/api/paging";
+import { Pagination } from "@/components/ui/pagination";
+import { emptyConsultationFilters, type ConsultationFilters } from "@/lib/list-filters";
+import { useUrlFilters } from "@/lib/use-url-filters";
 
-type AnswerFilter = "" | "chua" | "da";
-
-interface Filters {
-  keyword: string;
-  daTraLoi: AnswerFilter;
-  faq: "" | "co" | "khong";
-  tuNgay: string;
-  denNgay: string;
-}
-
-const emptyFilters: Filters = { keyword: "", daTraLoi: "", faq: "", tuNgay: "", denNgay: "" };
+type AnswerFilter = ConsultationFilters["daTraLoi"];
 
 const answerTabs: { value: AnswerFilter; label: string }[] = [
   { value: "", label: "Tất cả" },
@@ -37,37 +30,15 @@ export function AnswerBadge({ question }: { question: ThacMacTuVanResponse }) {
   );
 }
 
-export function ConsultationList({ questions }: { questions: ThacMacTuVanResponse[] }) {
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const setFilter = useCallback(
-    <K extends keyof Filters>(field: K, value: Filters[K]) => setFilters((prev) => ({ ...prev, [field]: value })),
-    [],
-  );
-  const isDefault = (Object.keys(emptyFilters) as (keyof Filters)[]).every((k) => filters[k] === emptyFilters[k]);
+interface ConsultationListProps {
+  questions: ThacMacTuVanResponse[];
+  info: PageInfo;
+  counts: Record<"ALL" | "chua" | "da", number>;
+  filters: ConsultationFilters;
+}
 
-  const inRange = useMemo(() => {
-    const k = filters.keyword.trim().toLowerCase();
-    return questions
-      .filter((q) => {
-        if (k && ![q.noiDungCauHoi, q.noiDungTraLoi, q.email, q.tenNguoiDung].some((v) => v?.toLowerCase().includes(k)))
-          return false;
-        if (filters.faq === "co" && !q.laCauHoiThuongGap) return false;
-        if (filters.faq === "khong" && q.laCauHoiThuongGap) return false;
-        const day = q.ngayTao.slice(0, 10);
-        if (filters.tuNgay && day < filters.tuNgay) return false;
-        if (filters.denNgay && day > filters.denNgay) return false;
-        return true;
-      })
-      .sort(
-        (a, b) =>
-          Number(!!a.noiDungTraLoi) - Number(!!b.noiDungTraLoi) || b.ngayTao.localeCompare(a.ngayTao),
-      );
-  }, [questions, filters.keyword, filters.faq, filters.tuNgay, filters.denNgay]);
-  const visible = inRange.filter(
-    (q) => !filters.daTraLoi || (filters.daTraLoi === "da") === (q.noiDungTraLoi !== null),
-  );
-  const count = (value: AnswerFilter) =>
-    value ? inRange.filter((q) => (value === "da") === (q.noiDungTraLoi !== null)).length : inRange.length;
+export function ConsultationList({ questions, info, counts, filters: initial }: ConsultationListProps) {
+  const { filters, setFilter, reset, isDefault, pending } = useUrlFilters(initial, emptyConsultationFilters, ["keyword"]);
 
   return (
     <div className="space-y-4">
@@ -93,7 +64,7 @@ export function ConsultationList({ questions }: { questions: ThacMacTuVanRespons
                 { value: "khong", label: "Không thuộc FAQ" },
               ]}
               value={filters.faq}
-              onChange={(e) => setFilter("faq", e.target.value as Filters["faq"])}
+              onChange={(e) => setFilter("faq", e.target.value as ConsultationFilters["faq"])}
             />
           </div>
           <div className={compactFieldClass}>
@@ -131,17 +102,19 @@ export function ConsultationList({ questions }: { questions: ThacMacTuVanRespons
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
-                {t.label} <span className="tabular-nums opacity-80">{count(t.value)}</span>
+                {t.label} <span className="tabular-nums opacity-80">{counts[t.value || "ALL"]}</span>
               </button>
             ))}
           </div>
-          <ResetFiltersButton onClick={() => setFilters(emptyFilters)} disabled={isDefault} />
+          <ResetFiltersButton onClick={reset} disabled={isDefault} />
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section
+        className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity ${pending ? "opacity-60" : ""}`}
+      >
         <ul className="divide-y divide-slate-100">
-          {visible.map((q) => (
+          {questions.map((q) => (
             <li key={q.maCauHoi}>
               <Link
                 href={`/consultations/${q.maCauHoi}`}
@@ -182,7 +155,7 @@ export function ConsultationList({ questions }: { questions: ThacMacTuVanRespons
             </li>
           ))}
         </ul>
-        {visible.length === 0 && (
+        {questions.length === 0 && (
           <div className="flex flex-col items-center px-5 py-14 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
               <Icon name="message" className="size-6" />
@@ -191,6 +164,7 @@ export function ConsultationList({ questions }: { questions: ThacMacTuVanRespons
             <p className="mt-1 text-sm text-slate-500">Thử đổi trạng thái hoặc từ khóa.</p>
           </div>
         )}
+      {info.totalElements > 0 && <Pagination info={info} label="câu hỏi" />}
       </section>
     </div>
   );

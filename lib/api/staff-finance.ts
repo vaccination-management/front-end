@@ -8,11 +8,6 @@ export { getPublicEpidemics, getPublicVaccines as getVaccines, getUpcomingSchedu
 
 const isId = (id: string) => /^\d+$/.test(id);
 
-export const getCustomerTransactions = async () =>
-  (await apiGetAll<GiaoDichKhachHangResponse>("/customer-transactions")).sort(
-    (a, b) => b.ngayGiaoDich.localeCompare(a.ngayGiaoDich) || b.maGiaoDich - a.maGiaoDich,
-  );
-
 export const getCustomerTransaction = (id: string) =>
   isId(id) ? apiGetOrNull<GiaoDichKhachHangResponse>(`/customer-transactions/${id}`) : Promise.resolve(null);
 

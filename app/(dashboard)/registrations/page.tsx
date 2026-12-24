@@ -3,14 +3,29 @@ import Link from "next/link";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { RegistrationList } from "@/components/registrations/registration-list";
-import { getRegistrations, getVaccines } from "@/lib/api/staff-schedules";
+import { countBy, dateParam, getPage, idParam, oneOf, pageInfo, param } from "@/lib/api/paging";
+import { getVaccines } from "@/lib/api/staff-schedules";
+import { REGISTRATION_STATUSES, type RegistrationFilters } from "@/lib/list-filters";
+import type { DangKyTiemResponse } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Đăng ký tiêm",
 };
 
-export default async function RegistrationsPage() {
-  const [registrations, vaccines] = await Promise.all([getRegistrations(), getVaccines()]);
+export default async function RegistrationsPage({ searchParams }: PageProps<"/registrations">) {
+  const params = await searchParams;
+  const filters: RegistrationFilters = {
+    keyword: param(params, "keyword"),
+    trangThai: oneOf(params, "trangThai", REGISTRATION_STATUSES),
+    maVacXin: idParam(params, "maVacXin"),
+    tuNgay: dateParam(params, "tuNgay"),
+    denNgay: dateParam(params, "denNgay"),
+  };
+  const [page, counts, vaccines] = await Promise.all([
+    getPage<DangKyTiemResponse>("/registrations", params, filters),
+    countBy("/registrations", filters, "trangThai", REGISTRATION_STATUSES),
+    getVaccines(),
+  ]);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -23,7 +38,13 @@ export default async function RegistrationsPage() {
           </Link>
         }
       />
-      <RegistrationList registrations={registrations} vaccines={vaccines} />
+      <RegistrationList
+        registrations={page.content}
+        info={pageInfo(page, params)}
+        counts={counts}
+        filters={filters}
+        vaccines={vaccines}
+      />
     </div>
   );
 }
