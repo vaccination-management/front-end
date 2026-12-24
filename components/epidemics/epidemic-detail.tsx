@@ -7,7 +7,7 @@ import { PageHeader, secondaryLinkClass } from "@/components/dashboard/page-head
 import { Icon, type IconName } from "@/components/icon";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { mockDeleteEpidemic } from "@/lib/epidemics";
+import { deleteEpidemicAction } from "@/lib/api/staff-care-actions";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/format";
 import type { ThongTinDichBenhResponse, VacXinResponse } from "@/lib/types";
 
@@ -44,7 +44,7 @@ export function EpidemicDetail({ epidemic, vaccine, canManage }: EpidemicDetailP
 
   async function confirmDelete() {
     setDeleting(true);
-    const result = await mockDeleteEpidemic(epidemic);
+    const result = await deleteEpidemicAction(epidemic);
     setDeleting(false);
     if (!result.ok) return;
     setConfirming(false);

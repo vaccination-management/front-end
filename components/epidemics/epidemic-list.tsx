@@ -12,7 +12,7 @@ import {
   SelectField,
   TextField,
 } from "@/components/ui/form-field";
-import { mockDeleteEpidemic } from "@/lib/epidemics";
+import { deleteEpidemicAction } from "@/lib/api/staff-care-actions";
 import { formatDate, formatNumber } from "@/lib/format";
 import type { ThongTinDichBenhResponse, VacXinResponse } from "@/lib/types";
 import { useDefaultToday, useTodayIso } from "@/lib/use-today";
@@ -80,7 +80,7 @@ export function EpidemicList({ epidemics: initial, vaccines, canManage }: Epidem
   async function confirmDelete() {
     if (!pendingDelete) return;
     setDeleting(true);
-    const result = await mockDeleteEpidemic(pendingDelete);
+    const result = await deleteEpidemicAction(pendingDelete);
     setDeleting(false);
     if (!result.ok) return;
     setEpidemics((prev) => prev.filter((e) => e.maDichBenh !== pendingDelete.maDichBenh));

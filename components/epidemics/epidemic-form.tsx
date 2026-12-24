@@ -15,7 +15,8 @@ import {
   TextAreaField,
   TextField,
 } from "@/components/ui/form-field";
-import { EPIDEMIC_LIMITS, epidemicRules, mockSaveEpidemic } from "@/lib/epidemics";
+import { saveEpidemicAction } from "@/lib/api/staff-care-actions";
+import { EPIDEMIC_LIMITS, epidemicRules } from "@/lib/epidemics";
 import { formatDate } from "@/lib/format";
 import type { ThongTinDichBenhResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
@@ -86,7 +87,7 @@ export function EpidemicForm({ epidemic, vaccines }: EpidemicFormProps) {
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockSaveEpidemic(
+    const result = await saveEpidemicAction(
       {
         loaiBenhDich: values.loaiBenhDich.trim(),
         diaChi: values.diaChi.trim(),

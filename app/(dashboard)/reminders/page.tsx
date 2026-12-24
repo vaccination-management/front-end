@@ -4,8 +4,7 @@ import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header
 import { Icon } from "@/components/icon";
 import { ReminderList } from "@/components/reminders/reminder-list";
 import { Card } from "@/components/ui/card";
-import { mockCustomers } from "@/lib/customers";
-import { mockReminders } from "@/lib/reminders";
+import { getCustomers, getReminders } from "@/lib/api/staff-care";
 import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -15,6 +14,7 @@ export const metadata: Metadata = {
 export default async function RemindersPage() {
   const account = await requireStaff();
   const canManage = ["ADMIN", "NV_HO_TRO", "NV_Y_TE"].includes(account.tenVaiTro);
+  const [reminders, customers] = canManage ? await Promise.all([getReminders(), getCustomers()]) : [[], []];
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -30,7 +30,7 @@ export default async function RemindersPage() {
         }
       />
       {canManage ? (
-        <ReminderList reminders={mockReminders} customers={mockCustomers} />
+        <ReminderList reminders={reminders} customers={customers} />
       ) : (
         <Card title="Không có quyền truy cập">
           <p className="px-5 py-8 text-center text-sm text-slate-500">

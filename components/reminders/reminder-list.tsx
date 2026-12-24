@@ -15,12 +15,11 @@ import {
 } from "@/components/ui/form-field";
 import { formatDateTime } from "@/lib/format";
 import {
-  mockDeleteReminder,
-  mockSendReminder,
   SEND_STATUS,
   type NhacLichTiemResponse,
   type TrangThaiGui,
 } from "@/lib/reminders";
+import { deleteReminderAction, sendReminderAction } from "@/lib/api/staff-care-actions";
 import type { NguoiDungResponse } from "@/lib/types";
 
 const iconButton =
@@ -98,7 +97,7 @@ export function ReminderList({ reminders: initial, customers }: ReminderListProp
     setBusyId(reminder.maNhacLich);
     setNotice(null);
     setError(null);
-    const result = await mockSendReminder(reminder);
+    const result = await sendReminderAction(reminder);
     setBusyId(null);
     if (!result.ok) {
       setError(result.error.message);
@@ -114,7 +113,7 @@ export function ReminderList({ reminders: initial, customers }: ReminderListProp
   async function confirmDelete() {
     if (!pendingDelete) return;
     setDeleting(true);
-    const result = await mockDeleteReminder(pendingDelete);
+    const result = await deleteReminderAction(pendingDelete);
     setDeleting(false);
     if (!result.ok) return;
     setReminders((prev) => prev.filter((r) => r.maNhacLich !== pendingDelete.maNhacLich));

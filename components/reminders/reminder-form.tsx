@@ -16,12 +16,12 @@ import {
 } from "@/components/ui/form-field";
 import { formatDate, formatDateTime, RECORD_TYPE } from "@/lib/format";
 import {
-  mockSaveReminder,
-  plannedDosesOf,
   REMINDER_MESSAGES,
   reminderRules,
   type NhacLichTiemResponse,
 } from "@/lib/reminders";
+import { plannedDosesAction, saveReminderAction } from "@/lib/api/staff-care-actions";
+import type { PlannedDose } from "@/lib/mock-medical";
 import type { NguoiDungResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday } from "@/lib/use-today";
@@ -44,9 +44,10 @@ interface ReminderFormProps {
   reminder: NhacLichTiemResponse | null;
   customers: NguoiDungResponse[];
   initialCustomerId?: number | null;
+  initialDoses?: PlannedDose[];
 }
 
-export function ReminderForm({ reminder, customers, initialCustomerId = null }: ReminderFormProps) {
+export function ReminderForm({ reminder, customers, initialCustomerId = null, initialDoses = [] }: ReminderFormProps) {
   const isEdit = reminder !== null;
   const backHref = reminder ? `/reminders/${reminder.maNhacLich}` : "/reminders";
   const customerId = reminder?.maNguoiDung ?? initialCustomerId;
@@ -82,7 +83,13 @@ export function ReminderForm({ reminder, customers, initialCustomerId = null }: 
       }));
   }, [customers, keyword, values.maNguoiDung]);
   const customer = customers.find((c) => String(c.maNguoiDung) === values.maNguoiDung) ?? null;
-  const doses = useMemo(() => (customer ? plannedDosesOf(customer.maNguoiDung) : []), [customer]);
+  const [doses, setDoses] = useState<PlannedDose[]>(initialDoses);
+
+  async function chooseCustomer(value: string) {
+    setField("maNguoiDung", value);
+    setDoses([]);
+    if (value) setDoses(await plannedDosesAction(Number(value)));
+  }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,7 +99,7 @@ export function ReminderForm({ reminder, customers, initialCustomerId = null }: 
       return;
     }
     setSubmitting(true);
-    const result = await mockSaveReminder(
+    const result = await saveReminderAction(
       {
         maNguoiDung: customer.maNguoiDung,
         email: values.email.trim() || null,
@@ -100,7 +107,6 @@ export function ReminderForm({ reminder, customers, initialCustomerId = null }: 
         ghiChu: values.ghiChu.trim() || null,
       },
       reminder,
-      customer,
     );
     setSubmitting(false);
     if (!result.ok) {
@@ -175,7 +181,7 @@ export function ReminderForm({ reminder, customers, initialCustomerId = null }: 
                     placeholder={options.length ? "Chọn khách hàng" : "Không tìm thấy khách hàng"}
                     options={options}
                     value={values.maNguoiDung}
-                    onChange={(e) => setField("maNguoiDung", e.target.value)}
+                    onChange={(e) => chooseCustomer(e.target.value)}
                     error={errors.maNguoiDung}
                   />
                 </div>

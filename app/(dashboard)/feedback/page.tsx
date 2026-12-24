@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { FeedbackWorkspace } from "@/components/feedback/feedback-workspace";
-import { mockDirectorFeedbacks, mockFeedbackTypes, mockPostVaccinationFeedbacks } from "@/lib/feedback";
-import { mockVaccines } from "@/lib/mock-data";
+import { getDirectorFeedbacks, getFeedbackTypes, getPostVaccinationFeedbacks, getVaccines } from "@/lib/api/staff-care";
 import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -12,6 +11,12 @@ export const metadata: Metadata = {
 export default async function FeedbackPage() {
   const account = await requireStaff();
   const isAdmin = account.tenVaiTro === "ADMIN";
+  const [postFeedbacks, directorFeedbacks, types, vaccines] = await Promise.all([
+    getPostVaccinationFeedbacks(),
+    isAdmin ? getDirectorFeedbacks() : Promise.resolve([]),
+    getFeedbackTypes(),
+    getVaccines(),
+  ]);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -23,10 +28,10 @@ export default async function FeedbackPage() {
         }
       />
       <FeedbackWorkspace
-        postFeedbacks={mockPostVaccinationFeedbacks}
-        directorFeedbacks={mockDirectorFeedbacks}
-        types={mockFeedbackTypes}
-        vaccines={mockVaccines}
+        postFeedbacks={postFeedbacks}
+        directorFeedbacks={directorFeedbacks}
+        types={types}
+        vaccines={vaccines}
         canViewDirector={isAdmin}
       />
     </div>
