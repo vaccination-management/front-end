@@ -7,7 +7,8 @@ import { PageHeader, primaryLinkClass, secondaryLinkClass } from "@/components/d
 import { Icon } from "@/components/icon";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { mockDeleteCustomerTransaction, type GiaoDichKhachHangResponse } from "@/lib/customer-transactions";
+import type { GiaoDichKhachHangResponse } from "@/lib/customer-transactions";
+import { deleteCustomerTransactionAction } from "@/lib/api/staff-finance-actions";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/format";
 import type { NguoiDungResponse } from "@/lib/types";
 import { siteConfig } from "@/lib/site";
@@ -34,7 +35,7 @@ export function TransactionReceipt({ transaction: t, customer }: TransactionRece
 
   async function confirmDelete() {
     setDeleting(true);
-    const result = await mockDeleteCustomerTransaction(t);
+    const result = await deleteCustomerTransactionAction(t);
     setDeleting(false);
     if (!result.ok) return;
     setConfirming(false);

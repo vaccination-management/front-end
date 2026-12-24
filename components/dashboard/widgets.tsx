@@ -52,8 +52,8 @@ export function StatCard({
 }
 
 export function VaccinationChart({ data }: { data: { nhan: string; soMuiTiem: number }[] }) {
-  const max = Math.max(...data.map((d) => d.soMuiTiem));
-  const ceiling = Math.ceil(max / 250) * 250;
+  const max = Math.max(0, ...data.map((d) => d.soMuiTiem));
+  const ceiling = Math.max(250, Math.ceil(max / 250) * 250);
   const ticks = [ceiling, ceiling / 2, 0];
   const lastIndex = data.length - 1;
 

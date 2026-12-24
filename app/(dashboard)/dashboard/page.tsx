@@ -13,13 +13,14 @@ import {
 } from "@/components/dashboard/widgets";
 import { formatCompactCurrency, formatDateTime, formatNumber, ROLE_LABELS } from "@/lib/format";
 import {
-  mockEpidemics,
-  mockOverview,
-  mockPendingRegistrations,
-  mockUpcomingSchedules,
-  mockVaccinationTrend,
-} from "@/lib/mock-data";
-import type { VaiTro } from "@/lib/types";
+  getMonthlyShots,
+  getOverview,
+  getPendingRegistrations,
+  getPublicEpidemics,
+  getUpcomingSchedules,
+  localToday,
+} from "@/lib/api/staff-finance";
+import type { ThongKeTongQuanResponse, VaiTro } from "@/lib/types";
 import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -35,6 +36,17 @@ export default async function HomePage() {
   const isAdmin = role === "ADMIN";
   const canRegister = REGISTRATION_ROLES.includes(role);
   const canSeeVaccinationStats = VACCINATION_STATS_ROLES.includes(role);
+  const today = await localToday();
+  const weekAhead = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)) + 8);
+  const weekLimit = `${weekAhead.getFullYear()}-${String(weekAhead.getMonth() + 1).padStart(2, "0")}-${String(weekAhead.getDate()).padStart(2, "0")}`;
+  const [overview, trend, pending, schedules, epidemics] = await Promise.all([
+    isAdmin ? getOverview() : Promise.resolve(null),
+    canSeeVaccinationStats ? getMonthlyShots() : Promise.resolve([]),
+    canRegister ? getPendingRegistrations() : Promise.resolve([]),
+    getUpcomingSchedules(),
+    getPublicEpidemics(),
+  ]);
+  const upcoming = schedules.filter((s) => s.thoiGianTiem.slice(0, 10) < weekLimit);
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -43,7 +55,7 @@ export default async function HomePage() {
           <h1 className="text-2xl font-bold text-slate-900">{isAdmin ? "Tổng quan hoạt động" : `Xin chào, ${account.hoTen}`}</h1>
           <p className="mt-1 text-sm text-slate-500">
             {isAdmin
-              ? `Số liệu cập nhật lúc ${formatDateTime(mockOverview.thoiDiem)}`
+              ? `Số liệu cập nhật lúc ${formatDateTime(overview?.thoiDiem)}`
               : `${ROLE_LABELS[role]} · các chức năng bạn được sử dụng`}
           </p>
         </div>
@@ -69,7 +81,7 @@ export default async function HomePage() {
         </div>
       </div>
 
-      {isAdmin ? <AdminOverview /> : <StaffShortcuts role={role} />}
+      {overview ? <AdminOverview overview={overview} trend={trend} /> : <StaffShortcuts role={role} />}
 
       {canSeeVaccinationStats && !isAdmin && (
         <Card
@@ -77,7 +89,7 @@ export default async function HomePage() {
           description="6 tháng gần nhất"
           action={{ label: "Xem thống kê", href: "/statistics" }}
         >
-          <VaccinationChart data={mockVaccinationTrend} />
+          <VaccinationChart data={trend} />
         </Card>
       )}
 
@@ -87,7 +99,7 @@ export default async function HomePage() {
           description="Ưu tiên xác nhận các đăng ký đang chờ"
           action={{ label: "Quản lý đăng ký", href: "/registrations" }}
         >
-          <RegistrationsTable registrations={mockPendingRegistrations} />
+          <RegistrationsTable registrations={pending} />
         </Card>
       )}
 
@@ -98,7 +110,7 @@ export default async function HomePage() {
           description="Các buổi tiêm trong 7 ngày tới"
           action={{ label: "Tất cả", href: "/schedules" }}
         >
-          <UpcomingSchedules schedules={mockUpcomingSchedules} />
+          <UpcomingSchedules schedules={upcoming} />
         </Card>
         <Card
           className="xl:col-span-2"
@@ -106,15 +118,20 @@ export default async function HomePage() {
           description="Tình hình dịch bệnh mới khảo sát"
           action={{ label: "Chi tiết", href: "/epidemics" }}
         >
-          <EpidemicList epidemics={mockEpidemics} />
+          <EpidemicList epidemics={epidemics.slice(0, 3)} />
         </Card>
       </div>
     </div>
   );
 }
 
-function AdminOverview() {
-  const overview = mockOverview;
+function AdminOverview({
+  overview,
+  trend,
+}: {
+  overview: ThongKeTongQuanResponse;
+  trend: { nhan: string; soMuiTiem: number }[];
+}) {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -176,7 +193,7 @@ function AdminOverview() {
           description="6 tháng gần nhất"
           action={{ label: "Xem thống kê", href: "/statistics" }}
         >
-          <VaccinationChart data={mockVaccinationTrend} />
+          <VaccinationChart data={trend} />
         </Card>
         <Card title="Cần xử lý" description="Cảnh báo kho, nhắc lịch và chăm sóc khách hàng">
           <AlertsPanel overview={overview} />

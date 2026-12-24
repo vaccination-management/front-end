@@ -3,14 +3,14 @@ import Link from "next/link";
 import { TransactionList } from "@/components/customer-transactions/transaction-list";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
-import { mockCustomerTransactions } from "@/lib/customer-transactions";
-import { mockVaccines } from "@/lib/mock-data";
+import { getCustomerTransactions, getVaccines } from "@/lib/api/staff-finance";
 
 export const metadata: Metadata = {
   title: "Giao dịch khách hàng",
 };
 
-export default function CustomerTransactionsPage() {
+export default async function CustomerTransactionsPage() {
+  const [transactions, vaccines] = await Promise.all([getCustomerTransactions(), getVaccines()]);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -23,7 +23,7 @@ export default function CustomerTransactionsPage() {
           </Link>
         }
       />
-      <TransactionList transactions={mockCustomerTransactions} vaccines={mockVaccines} />
+      <TransactionList transactions={transactions} vaccines={vaccines} />
     </div>
   );
 }

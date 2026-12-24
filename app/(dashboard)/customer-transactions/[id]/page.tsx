@@ -1,21 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TransactionReceipt } from "@/components/customer-transactions/transaction-receipt";
-import { customerTransactionParams, findCustomerTransaction } from "@/lib/customer-transactions";
-import { mockCustomers } from "@/lib/customers";
+import { getCustomer, getCustomerTransaction } from "@/lib/api/staff-finance";
 
 export const metadata: Metadata = {
   title: "Biên lai giao dịch",
 };
 
-export function generateStaticParams() {
-  return customerTransactionParams();
-}
-
 export default async function CustomerTransactionPage({ params }: PageProps<"/customer-transactions/[id]">) {
   const { id } = await params;
-  const transaction = findCustomerTransaction(id);
+  const transaction = await getCustomerTransaction(id);
   if (!transaction) notFound();
-  const customer = mockCustomers.find((c) => c.maNguoiDung === transaction.maNguoiDung) ?? null;
+  const customer = await getCustomer(transaction.maNguoiDung);
   return <TransactionReceipt transaction={transaction} customer={customer} />;
 }
