@@ -15,7 +15,7 @@ import {
   TextField,
 } from "@/components/ui/form-field";
 import { formatAge, formatDate, GENDER_LABELS } from "@/lib/format";
-import { mockCreateMedicalRecord } from "@/lib/mock-medical";
+import { createMedicalRecordAction } from "@/lib/api/staff-medical-actions";
 import type { HoSoBenhAnResponse, NguoiDungResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useTodayIso } from "@/lib/use-today";
@@ -76,14 +76,11 @@ export function RecordCreateForm({ customers, records }: RecordCreateFormProps) 
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockCreateMedicalRecord(
-      {
-        maNguoiDung: Number(values.maNguoiDung),
-        ngayLap: values.ngayLap || null,
-        ghiChu: values.ghiChu.trim() ? values.ghiChu.trim() : null,
-      },
-      records,
-    );
+    const result = await createMedicalRecordAction({
+      maNguoiDung: Number(values.maNguoiDung),
+      ngayLap: values.ngayLap || null,
+      ghiChu: values.ghiChu.trim() ? values.ghiChu.trim() : null,
+    });
     setSubmitting(false);
     if (result.ok) {
       setCreated(result.data);

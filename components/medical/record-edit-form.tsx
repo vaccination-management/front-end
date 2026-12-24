@@ -16,7 +16,7 @@ import {
   TextField,
 } from "@/components/ui/form-field";
 import { GENDER_LABELS } from "@/lib/format";
-import { mockUpdateMedicalRecord } from "@/lib/mock-medical";
+import { updateMedicalRecordAction } from "@/lib/api/staff-medical-actions";
 import type { GioiTinh, HoSoBenhAnResponse, NguoiDungResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useTodayIso } from "@/lib/use-today";
@@ -75,7 +75,7 @@ export function RecordEditForm({ record, patient }: { record: HoSoBenhAnResponse
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockUpdateMedicalRecord(
+    const result = await updateMedicalRecordAction(
       record,
       {
         hoTen: values.hoTen.trim(),

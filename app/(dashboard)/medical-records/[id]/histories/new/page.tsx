@@ -3,20 +3,16 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { HistoryForm } from "@/components/medical/history-form";
 import { PatientBanner } from "@/components/medical/patient-banner";
-import { findMedicalRecord, medicalRecordParams } from "@/lib/medical-lookup";
-import { mockVaccines } from "@/lib/mock-data";
+import { getRecordBundle } from "@/lib/api/staff-medical";
+import { getVaccines } from "@/lib/api/staff-medical";
 
 export const metadata: Metadata = {
   title: "Ghi nhận mũi tiêm",
 };
 
-export function generateStaticParams() {
-  return medicalRecordParams();
-}
-
 export default async function NewHistoryPage({ params }: PageProps<"/medical-records/[id]/histories/new">) {
   const { id } = await params;
-  const data = findMedicalRecord(id);
+  const data = await getRecordBundle(id);
   if (!data) notFound();
 
   return (
@@ -28,7 +24,7 @@ export default async function NewHistoryPage({ params }: PageProps<"/medical-rec
         backLabel="Quay lại hồ sơ bệnh án"
       />
       <PatientBanner record={data.record} />
-      <HistoryForm record={data.record} vaccines={mockVaccines} />
+      <HistoryForm record={data.record} vaccines={await getVaccines()} />
     </div>
   );
 }

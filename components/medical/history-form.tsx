@@ -15,7 +15,7 @@ import {
   TextField,
 } from "@/components/ui/form-field";
 import { formatDateTime } from "@/lib/format";
-import { mockAddVaccinationHistory, mockUpdateVaccinationHistory } from "@/lib/mock-medical";
+import { addVaccinationHistoryAction, updateVaccinationHistoryAction } from "@/lib/api/staff-medical-actions";
 import type { HoSoBenhAnResponse, LichSuTiemKeDonResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useNowIsoDateTime } from "@/lib/use-today";
@@ -91,8 +91,8 @@ export function HistoryForm({ record, vaccines, history }: HistoryFormProps) {
       thoiGianTiemTiepTheo: values.thoiGianTiemTiepTheo ? `${values.thoiGianTiemTiepTheo}:00` : null,
     };
     const result = history
-      ? await mockUpdateVaccinationHistory(history, request)
-      : await mockAddVaccinationHistory(record, request);
+      ? await updateVaccinationHistoryAction(history, request)
+      : await addVaccinationHistoryAction(record, request);
     setSubmitting(false);
     if (!result.ok) {
       form.setFormError(result.error.message);

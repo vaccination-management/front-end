@@ -4,21 +4,17 @@ import { notFound } from "next/navigation";
 import { PageHeader, primaryLinkClass, secondaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { RecordDetail } from "@/components/medical/record-detail";
-import { findMedicalRecord, medicalRecordParams } from "@/lib/medical-lookup";
+import { getRecordBundle } from "@/lib/api/staff-medical";
 import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Xem hồ sơ bệnh án",
 };
 
-export function generateStaticParams() {
-  return medicalRecordParams();
-}
-
 export default async function MedicalRecordPage({ params }: PageProps<"/medical-records/[id]">) {
   const account = await requireStaff();
   const { id } = await params;
-  const data = findMedicalRecord(id);
+  const data = await getRecordBundle(id);
   if (!data) notFound();
   const base = `/medical-records/${data.record.maHoSo}`;
 
