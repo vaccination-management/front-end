@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSuccess, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
 import { ACCOUNT_STATUS, getInitials, ROLE_BADGE, ROLE_LABELS } from "@/lib/format";
-import { mockDeleteEmployee } from "@/lib/mock-api";
+import { deleteEmployeeAction } from "@/lib/api/staff-people-actions";
 import type { NhanVienResponse, TrangThaiTaiKhoan, VaiTroResponse } from "@/lib/types";
 
 interface Filters {
@@ -53,7 +53,7 @@ export function EmployeeList({ employees: initial, roles, currentEmployeeId }: E
     if (!pendingDelete) return;
     setDeleting(true);
     setDeleteError(null);
-    const result = await mockDeleteEmployee(pendingDelete);
+    const result = await deleteEmployeeAction(pendingDelete);
     setDeleting(false);
     if (!result.ok) {
       setDeleteError(result.error.message);

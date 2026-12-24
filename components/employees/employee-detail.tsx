@@ -8,7 +8,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ACCOUNT_STATUS, getInitials, ROLE_BADGE, ROLE_LABELS } from "@/lib/format";
-import { mockDeleteEmployee } from "@/lib/mock-api";
+import { deleteEmployeeAction } from "@/lib/api/staff-people-actions";
 import type { NhanVienResponse } from "@/lib/types";
 
 function Info({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
@@ -40,7 +40,7 @@ export function EmployeeDetail({ employee, isSelf }: { employee: NhanVienRespons
   async function confirmDelete() {
     setDeleting(true);
     setDeleteError(null);
-    const result = await mockDeleteEmployee(employee);
+    const result = await deleteEmployeeAction(employee);
     setDeleting(false);
     if (!result.ok) {
       setDeleteError(result.error.message);

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EmployeeList } from "@/components/employees/employee-list";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
-import { mockEmployees, mockRoles } from "@/lib/mock-data";
+import { getEmployees, getStaffRoles } from "@/lib/api/staff-people";
 import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default async function EmployeesPage() {
   const account = await requireStaff();
-  const staffRoles = mockRoles.filter((r) => r.tenVaiTro !== "NGUOI_DUNG");
+  const [employees, staffRoles] = await Promise.all([getEmployees(), getStaffRoles()]);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -25,7 +25,7 @@ export default async function EmployeesPage() {
           </Link>
         }
       />
-      <EmployeeList employees={mockEmployees} roles={staffRoles} currentEmployeeId={account.maNhanVien} />
+      <EmployeeList employees={employees} roles={staffRoles} currentEmployeeId={account.maNhanVien} />
     </div>
   );
 }
