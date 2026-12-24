@@ -12,7 +12,8 @@ import {
   SubmitButton,
   TextField,
 } from "@/components/ui/form-field";
-import { mockSaveSupplier, SUPPLIER_LIMITS, supplierRules, type NhaCungCapResponse } from "@/lib/suppliers";
+import { saveSupplierAction } from "@/lib/api/staff-inventory-actions";
+import { SUPPLIER_LIMITS, supplierRules, type NhaCungCapResponse } from "@/lib/suppliers";
 import { useForm } from "@/lib/use-form";
 import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
 
@@ -52,7 +53,7 @@ export function SupplierForm({ supplier }: { supplier: NhaCungCapResponse | null
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockSaveSupplier(
+    const result = await saveSupplierAction(
       {
         tenNhaCungCap: values.tenNhaCungCap.trim(),
         soDienThoai: blankToNull(values.soDienThoai),

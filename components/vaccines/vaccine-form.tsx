@@ -17,7 +17,8 @@ import { formatCurrency } from "@/lib/format";
 import type { VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import type { Schema } from "@/lib/validation";
-import { mockSaveVaccine, VACCINE_LIMITS, VACCINE_MESSAGES, vaccineRules } from "@/lib/vaccines";
+import { saveVaccineAction } from "@/lib/api/staff-inventory-actions";
+import { VACCINE_LIMITS, VACCINE_MESSAGES, vaccineRules } from "@/lib/vaccines";
 
 interface VaccineValues {
   tenVacXin: string;
@@ -74,7 +75,7 @@ export function VaccineForm({ vaccine }: { vaccine: VacXinResponse | null }) {
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockSaveVaccine(
+    const result = await saveVaccineAction(
       {
         tenVacXin: values.tenVacXin.trim(),
         loaiVacXin: blankToNull(values.loaiVacXin),

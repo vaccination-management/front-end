@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Icon, type IconName } from "@/components/icon";
-import type { StockResult } from "@/lib/mock-api";
+import type { StockResult } from "@/lib/api/staff-inventory-actions";
 import type { KhoVacXinResponse, PhieuNhapXuatKhoResponse, VacXinResponse } from "@/lib/types";
 import { ExportPanel } from "./export-panel";
 import { ImportPanel } from "./import-panel";
@@ -110,7 +110,6 @@ export function InventoryWorkspace({
           <LotEditPanel
             key={editingLot.maLoKho}
             lot={editingLot}
-            lots={lots}
             onSaved={(lot) => setLots((prev) => prev.map((l) => (l.maLoKho === lot.maLoKho ? lot : l)))}
             onBack={() => setTab("overview")}
           />

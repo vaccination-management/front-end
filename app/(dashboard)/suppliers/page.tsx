@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { SupplierList } from "@/components/suppliers/supplier-list";
-import { mockSupplierTransactions, mockSuppliers } from "@/lib/suppliers";
+import { getSuppliers, getSupplierTransactions } from "@/lib/api/staff-inventory";
 import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -13,6 +13,10 @@ export const metadata: Metadata = {
 export default async function SuppliersPage() {
   const account = await requireStaff();
   const canManage = ["ADMIN", "NV_TAI_CHINH"].includes(account.tenVaiTro);
+  const [suppliers, transactions] = await Promise.all([
+    getSuppliers(),
+    canManage ? getSupplierTransactions() : Promise.resolve([]),
+  ]);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -27,7 +31,7 @@ export default async function SuppliersPage() {
           )
         }
       />
-      <SupplierList suppliers={mockSuppliers} transactions={mockSupplierTransactions} canManage={canManage} />
+      <SupplierList suppliers={suppliers} transactions={transactions} canManage={canManage} />
     </div>
   );
 }

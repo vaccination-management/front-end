@@ -14,7 +14,7 @@ import {
   TextField,
 } from "@/components/ui/form-field";
 import { formatCurrency, formatDate } from "@/lib/format";
-import { mockImportStock, type StockResult } from "@/lib/mock-api";
+import { importStockAction, type StockResult } from "@/lib/api/staff-inventory-actions";
 import type { ImportStockRequest, KhoVacXinResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useTodayIso } from "@/lib/use-today";
@@ -96,7 +96,7 @@ export function ImportPanel({ vaccines, lots, onImported, onBack }: ImportPanelP
       donGiaNhap: Number(values.donGiaNhap),
     };
     setSubmitting(true);
-    const result = await mockImportStock(request, key, lots);
+    const result = await importStockAction(request, key);
     setSubmitting(false);
     if (!result.ok) {
       if (result.error.message.startsWith("Lô ")) form.setFieldError("hanSuDung", result.error.message);
