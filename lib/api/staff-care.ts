@@ -1,6 +1,6 @@
 import type { ThacMacTuVanResponse } from "@/lib/consultations";
 import type { LoaiPhanHoiResponse, PhanHoiCapCaoResponse, PhanHoiSauTiemResponse } from "@/lib/feedback";
-import { computeNextDoses, type PlannedDose } from "@/lib/mock-medical";
+import { computeNextDoses, type PlannedDose } from "@/lib/next-doses";
 import type { NhacLichTiemResponse } from "@/lib/reminders";
 import type {
   HoSoBenhAnResponse,

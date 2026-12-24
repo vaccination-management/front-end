@@ -21,7 +21,7 @@ import {
   type NhacLichTiemResponse,
 } from "@/lib/reminders";
 import { plannedDosesAction, saveReminderAction } from "@/lib/api/staff-care-actions";
-import type { PlannedDose } from "@/lib/mock-medical";
+import type { PlannedDose } from "@/lib/next-doses";
 import type { NguoiDungResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday } from "@/lib/use-today";
