@@ -15,12 +15,12 @@ import {
   TextField,
 } from "@/components/ui/form-field";
 import {
-  mockSaveCustomerTransaction,
   TRANSACTION_LIMITS,
   TRANSACTION_MESSAGES,
   transactionRules,
   type GiaoDichKhachHangResponse,
 } from "@/lib/customer-transactions";
+import { saveCustomerTransactionAction } from "@/lib/api/staff-finance-actions";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import type { NguoiDungResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
@@ -47,12 +47,11 @@ const schema: Schema<TransactionValues> = {
 
 interface TransactionFormProps {
   transaction: GiaoDichKhachHangResponse | null;
-  transactions: GiaoDichKhachHangResponse[];
   customers: NguoiDungResponse[];
   vaccines: VacXinResponse[];
 }
 
-export function TransactionForm({ transaction, transactions, customers, vaccines }: TransactionFormProps) {
+export function TransactionForm({ transaction, customers, vaccines }: TransactionFormProps) {
   const isEdit = transaction !== null;
   const backHref = transaction ? `/customer-transactions/${transaction.maGiaoDich}` : "/customer-transactions";
   const form = useForm<TransactionValues>({
@@ -109,7 +108,7 @@ export function TransactionForm({ transaction, transactions, customers, vaccines
       return;
     }
     setSubmitting(true);
-    const result = await mockSaveCustomerTransaction(
+    const result = await saveCustomerTransactionAction(
       {
         maNguoiDung: Number(values.maNguoiDung),
         maVacXin: Number(values.maVacXin),
@@ -119,7 +118,6 @@ export function TransactionForm({ transaction, transactions, customers, vaccines
         gia: values.gia.trim() ? Number(values.gia) : null,
       },
       transaction,
-      transactions,
     );
     setSubmitting(false);
     if (!result.ok) {

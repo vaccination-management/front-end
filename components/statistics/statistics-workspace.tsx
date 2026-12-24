@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { StatCard } from "@/components/dashboard/widgets";
 import { Icon, type IconName } from "@/components/icon";
 import { Card } from "@/components/ui/card";
@@ -21,19 +22,17 @@ import {
   REGISTRATION_STATUS,
 } from "@/lib/format";
 import {
-  buildPeriods,
-  computeInventory,
-  computeRevenue,
-  computeVaccinations,
   formatPeriod,
   PERIOD_LABELS,
   STATISTICS_MESSAGES,
   type KyThongKe,
+  type ThongKeDoanhThuResponse,
+  type ThongKeTiemChungResponse,
+  type ThongKeTonKhoResponse,
 } from "@/lib/statistics";
-import { useDefaultToday, useTodayIso } from "@/lib/use-today";
 import { BarList, ColumnChart, formatAxisCount, formatAxisMoney, SERIES_COLORS } from "./charts";
 
-type Tab = "revenue" | "vaccinations" | "inventory";
+export type Tab = "revenue" | "vaccinations" | "inventory";
 
 const TAB_INFO: Record<Tab, { label: string; icon: IconName }> = {
   revenue: { label: "Doanh thu", icon: "wallet" },
@@ -41,7 +40,7 @@ const TAB_INFO: Record<Tab, { label: string; icon: IconName }> = {
   inventory: { label: "Tồn kho", icon: "package" },
 };
 
-interface Filters {
+export interface Filters {
   tuNgay: string;
   denNgay: string;
   nhomTheo: KyThongKe;
@@ -50,6 +49,12 @@ interface Filters {
 }
 
 const firstOfMonth = (iso: string) => `${iso.slice(0, 8)}01`;
+
+export type StatisticsResult =
+  | { kind: "revenue"; data: ThongKeDoanhThuResponse }
+  | { kind: "vaccinations"; data: ThongKeTiemChungResponse }
+  | { kind: "inventory"; data: ThongKeTonKhoResponse }
+  | { kind: "error"; message: string };
 
 function rangeLabel(tuNgay: string, denNgay: string) {
   return tuNgay === denNgay ? formatDate(tuNgay) : `${formatDate(tuNgay)} – ${formatDate(denNgay)}`;
@@ -63,40 +68,50 @@ function intInRange(value: string, min: number, max: number, minMessage: string,
   return { value: n, error: undefined };
 }
 
-export function StatisticsWorkspace({ tabs }: { tabs: Tab[] }) {
-  const [tab, setTab] = useState<Tab>(tabs[0]);
-  const today = useTodayIso();
-  const [filters, setFilters] = useState<Filters>({
-    tuNgay: "",
-    denNgay: "",
-    nhomTheo: "NGAY",
-    nguongSapHet: "10",
-    soNgaySapHetHan: "30",
-  });
-  const setFilter = useCallback(
-    <K extends keyof Filters>(field: K, value: Filters[K]) => setFilters((prev) => ({ ...prev, [field]: value })),
-    [],
-  );
-  const applyDefaults = useCallback(
-    (value: string) =>
-      setFilters((prev) => ({ ...prev, denNgay: prev.denNgay || value, tuNgay: prev.tuNgay || firstOfMonth(value) })),
-    [],
-  );
-  useDefaultToday(filters.denNgay, applyDefaults);
+interface StatisticsWorkspaceProps {
+  tabs: Tab[];
+  tab: Tab;
+  filters: Filters;
+  result: StatisticsResult;
+  today: string;
+}
 
-  const defaults: Filters | null = today
-    ? { tuNgay: firstOfMonth(today), denNgay: today, nhomTheo: "NGAY", nguongSapHet: "10", soNgaySapHetHan: "30" }
-    : null;
-  const isDefault = !defaults || (Object.keys(defaults) as (keyof Filters)[]).every((k) => filters[k] === defaults[k]);
+export function StatisticsWorkspace({ tabs, tab, filters: initial, result, today }: StatisticsWorkspaceProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [pending, startTransition] = useTransition();
+  const [filters, setFilters] = useState<Filters>(initial);
 
   const lowStock = intInRange(filters.nguongSapHet, 1, 100_000, STATISTICS_MESSAGES.lowStockMin, STATISTICS_MESSAGES.lowStockMax);
   const expiryDays = intInRange(filters.soNgaySapHetHan, 1, 365, STATISTICS_MESSAGES.expiryDaysMin, STATISTICS_MESSAGES.expiryDaysMax);
+  const defaults: Filters = {
+    tuNgay: firstOfMonth(today),
+    denNgay: today,
+    nhomTheo: "NGAY",
+    nguongSapHet: "10",
+    soNgaySapHetHan: "30",
+  };
+  const isDefault = (Object.keys(defaults) as (keyof Filters)[]).every((k) => filters[k] === defaults[k]);
 
-  const ready = !!today && !!filters.tuNgay && !!filters.denNgay;
-  const periods = useMemo(
-    () => (ready ? buildPeriods(filters.tuNgay, filters.denNgay, filters.nhomTheo) : null),
-    [ready, filters.tuNgay, filters.denNgay, filters.nhomTheo],
-  );
+  function navigate(nextTab: Tab, next: Filters) {
+    setFilters(next);
+    const invalidThreshold =
+      nextTab === "inventory" &&
+      (intInRange(next.nguongSapHet, 1, 100_000, "", "").error || intInRange(next.soNgaySapHetHan, 1, 365, "", "").error);
+    if (invalidThreshold || !next.tuNgay || !next.denNgay) return;
+    const params = new URLSearchParams({ tab: nextTab, tuNgay: next.tuNgay, denNgay: next.denNgay });
+    if (nextTab === "inventory") {
+      if (next.nguongSapHet) params.set("nguongSapHet", next.nguongSapHet);
+      if (next.soNgaySapHetHan) params.set("soNgaySapHetHan", next.soNgaySapHetHan);
+    } else {
+      params.set("nhomTheo", next.nhomTheo);
+    }
+    startTransition(() => router.replace(`${pathname}?${params.toString()}`, { scroll: false }));
+  }
+
+  const setFilter = <K extends keyof Filters>(field: K, value: Filters[K]) => navigate(tab, { ...filters, [field]: value });
+
+  const periodCount = result.kind === "revenue" || result.kind === "vaccinations" ? result.data.theoKy.length : null;
 
   return (
     <div className="space-y-6">
@@ -110,7 +125,7 @@ export function StatisticsWorkspace({ tabs }: { tabs: Tab[] }) {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setTab(t)}
+                onClick={() => navigate(t, filters)}
                 className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
                   active ? "bg-teal-700 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`}
@@ -190,41 +205,37 @@ export function StatisticsWorkspace({ tabs }: { tabs: Tab[] }) {
           )}
         </FieldRow>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
-          <p className="text-slate-600">
-            {ready ? (
-              <>
-                Số liệu từ <strong className="text-slate-900">{rangeLabel(filters.tuNgay, filters.denNgay)}</strong>
-                {tab !== "inventory" && periods?.ok && ` · ${periods.periods.length} kỳ`}
-              </>
+          <p className="flex items-center gap-2 text-slate-600">
+            {pending && <Icon name="loader" className="size-4 animate-spin text-teal-700" />}
+            {result.kind === "error" ? (
+              "Không tải được số liệu"
             ) : (
-              "Đang tải số liệu..."
+              <>
+                Số liệu từ <strong className="text-slate-900">{rangeLabel(result.data.tuNgay, result.data.denNgay)}</strong>
+                {periodCount != null && ` · ${periodCount} kỳ`}
+              </>
             )}
           </p>
-          <ResetFiltersButton onClick={() => defaults && setFilters(defaults)} disabled={isDefault} />
+          <ResetFiltersButton onClick={() => navigate(tab, defaults)} disabled={isDefault} />
         </div>
       </section>
 
-      {!ready || !periods || !today ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-16 text-sm text-slate-500">
-          <Icon name="loader" className="size-4 animate-spin" />
-          Đang tải số liệu...
-        </div>
-      ) : !periods.ok ? (
-        <FormAlert message={periods.message} />
-      ) : tab === "revenue" ? (
-        <RevenuePanel data={computeRevenue(periods.periods, filters.nhomTheo, today)} />
-      ) : tab === "vaccinations" ? (
-        <VaccinationPanel data={computeVaccinations(periods.periods, filters.nhomTheo, today)} />
-      ) : (
-        <InventoryPanel
-          data={computeInventory(filters.tuNgay, filters.denNgay, lowStock.value ?? 10, expiryDays.value ?? 30, today)}
-        />
-      )}
+      <div className={pending ? "opacity-60 transition-opacity" : "transition-opacity"}>
+        {result.kind === "error" ? (
+          <FormAlert message={result.message} />
+        ) : result.kind === "revenue" ? (
+          <RevenuePanel data={result.data} />
+        ) : result.kind === "vaccinations" ? (
+          <VaccinationPanel data={result.data} />
+        ) : (
+          <InventoryPanel data={result.data} />
+        )}
+      </div>
     </div>
   );
 }
 
-function RevenuePanel({ data }: { data: ReturnType<typeof computeRevenue> }) {
+function RevenuePanel({ data }: { data: ThongKeDoanhThuResponse }) {
   const groups = data.theoKy.map((k) => ({
     key: k.ky,
     label: formatPeriod(k.ky, data.nhomTheo),
@@ -306,7 +317,7 @@ function RevenuePanel({ data }: { data: ReturnType<typeof computeRevenue> }) {
   );
 }
 
-function VaccinationPanel({ data }: { data: ReturnType<typeof computeVaccinations> }) {
+function VaccinationPanel({ data }: { data: ThongKeTiemChungResponse }) {
   const groups = data.theoKy.map((k) => ({
     key: k.ky,
     label: formatPeriod(k.ky, data.nhomTheo),
@@ -357,7 +368,7 @@ function VaccinationPanel({ data }: { data: ReturnType<typeof computeVaccination
   );
 }
 
-function InventoryPanel({ data }: { data: ReturnType<typeof computeInventory> }) {
+function InventoryPanel({ data }: { data: ThongKeTonKhoResponse }) {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

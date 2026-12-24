@@ -12,7 +12,8 @@ import {
   SelectField,
   TextField,
 } from "@/components/ui/form-field";
-import { mockDeleteCustomerTransaction, type GiaoDichKhachHangResponse } from "@/lib/customer-transactions";
+import type { GiaoDichKhachHangResponse } from "@/lib/customer-transactions";
+import { deleteCustomerTransactionAction } from "@/lib/api/staff-finance-actions";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/format";
 import type { VacXinResponse } from "@/lib/types";
 import { useDefaultToday, useTodayIso } from "@/lib/use-today";
@@ -81,7 +82,7 @@ export function TransactionList({ transactions: initial, vaccines }: Transaction
   async function confirmDelete() {
     if (!pendingDelete) return;
     setDeleting(true);
-    const result = await mockDeleteCustomerTransaction(pendingDelete);
+    const result = await deleteCustomerTransactionAction(pendingDelete);
     setDeleting(false);
     if (!result.ok) return;
     setTransactions((prev) => prev.filter((t) => t.maGiaoDich !== pendingDelete.maGiaoDich));
