@@ -24,6 +24,14 @@ const statTones = {
   emerald: "bg-emerald-50 text-emerald-700",
 } as const;
 
+/** Smallest of 1, 2, 5 × 10ⁿ at or above `max`, made even so the middle tick is a whole number. */
+function evenCeiling(max: number) {
+  if (max <= 0) return 2;
+  const magnitude = 10 ** Math.floor(Math.log10(max));
+  const nice = ([1, 2, 5, 10].find((s) => s * magnitude >= max) ?? 10) * magnitude;
+  return Math.max(2, Math.ceil(nice / 2) * 2);
+}
+
 export function StatCard({
   icon,
   label,
@@ -45,7 +53,7 @@ export function StatCard({
           <Icon name={icon} className="size-5" />
         </div>
       </div>
-      <p className="mt-3 text-3xl font-bold tracking-tight text-slate-900">{value}</p>
+      <p className={`mt-3 font-bold tracking-tight text-slate-900 ${value.length > 11 ? "text-2xl" : "text-3xl"}`}>{value}</p>
       <p className="mt-1 text-sm text-slate-500">{hint}</p>
     </div>
   );
@@ -53,7 +61,7 @@ export function StatCard({
 
 export function VaccinationChart({ data }: { data: { nhan: string; soMuiTiem: number }[] }) {
   const max = Math.max(0, ...data.map((d) => d.soMuiTiem));
-  const ceiling = Math.max(250, Math.ceil(max / 250) * 250);
+  const ceiling = evenCeiling(max);
   const ticks = [ceiling, ceiling / 2, 0];
   const lastIndex = data.length - 1;
 

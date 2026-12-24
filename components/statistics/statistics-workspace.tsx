@@ -269,8 +269,8 @@ function RevenuePanel({ data }: { data: ThongKeDoanhThuResponse }) {
         />
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Doanh thu theo vắc xin">
+      <div className="grid gap-6 xl:grid-cols-5">
+        <Card title="Doanh thu theo vắc xin" className="xl:col-span-2">
           <BarList
             items={data.theoVacXin.map((v) => ({
               key: v.maVacXin,
@@ -281,28 +281,28 @@ function RevenuePanel({ data }: { data: ThongKeDoanhThuResponse }) {
             formatValue={formatCompactCurrency}
           />
         </Card>
-        <Card title="Chi tiết theo kỳ">
+        <Card title="Chi tiết theo kỳ" className="xl:col-span-3">
           <div className="max-h-96 overflow-auto">
             <table className="w-full min-w-[480px] text-left text-sm">
               <thead className="sticky top-0 bg-slate-50">
                 <tr className="text-xs uppercase tracking-wide text-slate-500">
                   <th className="px-5 py-2.5 font-semibold">Kỳ</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Doanh thu</th>
+                  <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Doanh thu</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Chi phí</th>
-                  <th className="px-5 py-2.5 text-right font-semibold">Chênh lệch</th>
+                  <th className="whitespace-nowrap px-5 py-2.5 text-right font-semibold">Chênh lệch</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {[...data.theoKy].reverse().map((k) => (
                   <tr key={k.ky}>
-                    <td className="px-5 py-2 tabular-nums text-slate-700">
+                    <td className="whitespace-nowrap px-5 py-2 tabular-nums text-slate-700">
                       {formatPeriod(k.ky, data.nhomTheo)}
                       <span className="ml-1.5 text-xs text-slate-400">{formatNumber(k.soGiaoDich)} GD</span>
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums text-slate-900">{formatCurrency(k.doanhThu)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-slate-700">{formatCurrency(k.chiPhi)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-900">{formatCurrency(k.doanhThu)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-700">{formatCurrency(k.chiPhi)}</td>
                     <td
-                      className={`px-5 py-2 text-right font-medium tabular-nums ${k.chenhLech < 0 ? "text-rose-700" : "text-slate-900"}`}
+                      className={`whitespace-nowrap px-5 py-2 text-right font-medium tabular-nums ${k.chenhLech < 0 ? "text-rose-700" : "text-slate-900"}`}
                     >
                       {formatCurrency(k.chenhLech)}
                     </td>
@@ -342,6 +342,7 @@ function VaccinationPanel({ data }: { data: ThongKeTiemChungResponse }) {
           series={[{ name: "Số mũi tiêm", color: SERIES_COLORS.primary, values: data.theoKy.map((k) => k.soMuiTiem) }]}
           formatValue={(v) => `${formatNumber(v)} mũi`}
           formatAxis={formatAxisCount}
+          integer
         />
       </Card>
 

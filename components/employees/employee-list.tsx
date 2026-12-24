@@ -120,7 +120,7 @@ export function EmployeeList({ employees: initial, roles, currentEmployeeId }: E
                 <th className="px-3 py-3 text-right font-semibold">CMND/CCCD</th>
                 <th className="px-3 py-3 font-semibold">Vai trò</th>
                 <th className="px-3 py-3 font-semibold">Email</th>
-                <th className="px-3 py-3 font-semibold">Nơi ở</th>
+                <th className="hidden px-3 py-3 font-semibold 2xl:table-cell">Nơi ở</th>
                 <th className="px-3 py-3 font-semibold">Trạng thái</th>
                 <th className="px-5 py-3 text-right font-semibold">Thao tác</th>
               </tr>
@@ -128,7 +128,7 @@ export function EmployeeList({ employees: initial, roles, currentEmployeeId }: E
             <tbody className="divide-y divide-slate-100">
               {visible.map((e) => (
                 <tr key={e.maNhanVien} className="transition hover:bg-slate-50/70">
-                  <td className="px-5 py-3">
+                  <td className="min-w-48 px-5 py-3">
                     <div className="flex items-center gap-3">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-teal-700 text-xs font-semibold text-white">
                         {getInitials(e.hoTen)}
@@ -144,7 +144,7 @@ export function EmployeeList({ employees: initial, roles, currentEmployeeId }: E
                       </div>
                     </div>
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums text-slate-700">{e.cmnd}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-slate-700">{e.cmnd}</td>
                   <td className="px-3 py-3">
                     {e.tenVaiTro && (
                       <span
@@ -154,8 +154,8 @@ export function EmployeeList({ employees: initial, roles, currentEmployeeId }: E
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-3 text-slate-700">{e.email ?? "—"}</td>
-                  <td className="max-w-56 px-3 py-3 text-slate-700">{e.diaChi}</td>
+                  <td className="min-w-44 max-w-72 px-3 py-3 text-slate-700 [overflow-wrap:anywhere]">{e.email ?? "—"}</td>
+                  <td className="hidden min-w-40 max-w-64 px-3 py-3 text-slate-700 2xl:table-cell">{e.diaChi}</td>
                   <td className="px-3 py-3">
                     {e.trangThai && (
                       <span

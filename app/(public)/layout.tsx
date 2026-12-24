@@ -7,6 +7,10 @@ async function HeaderWithAccount() {
   return <SiteHeader account={await getCurrentAccount()} />;
 }
 
+async function FooterWithAccount() {
+  return <SiteFooter account={await getCurrentAccount()} />;
+}
+
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-1 flex-col bg-white">
@@ -14,7 +18,9 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
         <HeaderWithAccount />
       </Suspense>
       <main className="flex-1">{children}</main>
-      <SiteFooter />
+      <Suspense fallback={<SiteFooter />}>
+        <FooterWithAccount />
+      </Suspense>
     </div>
   );
 }

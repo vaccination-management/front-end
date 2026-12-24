@@ -56,7 +56,8 @@ export const ROLE_BADGE: Record<VaiTro, string> = {
 };
 
 export function getInitials(name: string | null | undefined, fallback = "?"): string {
-  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  // Only words that start with a letter count, so "(test)" or "2" never become initials.
+  const words = (name ?? "").trim().split(/\s+/).filter((w) => /^\p{L}/u.test(w));
   if (words.length === 0) return fallback.slice(0, 2).toUpperCase();
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[words.length - 2][0] + words[words.length - 1][0]).toUpperCase();
@@ -74,8 +75,8 @@ export function formatCurrency(value: number | null | undefined): string {
 }
 
 export function formatCompactCurrency(value: number): string {
-  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1).replace(".", ",")} tỷ ₫`;
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(".", ",")} triệu ₫`;
+  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1).replace(".", ",")} tỷ ₫`;
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(".", ",")} triệu ₫`;
   return formatCurrency(value);
 }
 
