@@ -6,7 +6,8 @@ import { Icon } from "@/components/icon";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSuccess, ResetFiltersButton, TextField } from "@/components/ui/form-field";
 import { formatCurrency, formatNumber } from "@/lib/format";
-import { mockDeleteSupplier, type GiaoDichNhaCungCapResponse, type NhaCungCapResponse } from "@/lib/suppliers";
+import { deleteSupplierAction } from "@/lib/api/staff-inventory-actions";
+import type { GiaoDichNhaCungCapResponse, NhaCungCapResponse } from "@/lib/suppliers";
 
 const iconButton =
   "inline-flex size-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800";
@@ -48,7 +49,7 @@ export function SupplierList({ suppliers: initial, transactions, canManage }: Su
   async function confirmDelete() {
     if (!pendingDelete) return;
     setDeleting(true);
-    const result = await mockDeleteSupplier(pendingDelete);
+    const result = await deleteSupplierAction(pendingDelete);
     setDeleting(false);
     if (!result.ok) return;
     setSuppliers((prev) => prev.filter((s) => s.maNhaCungCap !== pendingDelete.maNhaCungCap));

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { InventoryWorkspace } from "@/components/inventory/inventory-workspace";
-import { mockLots, mockReceipts, mockVaccines } from "@/lib/mock-data";
+import { getLots, getReceipts, getVaccines } from "@/lib/api/staff-inventory";
 import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 export default async function InventoryPage() {
   const account = await requireStaff();
   const role = account.tenVaiTro;
+  const [lots, receipts, vaccines] = await Promise.all([getLots(), getReceipts(), getVaccines()]);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -18,9 +19,9 @@ export default async function InventoryPage() {
         description="Theo dõi tồn kho theo lô, nhập và xuất vắc xin. Tồn kho chỉ thay đổi qua phiếu nhập/xuất."
       />
       <InventoryWorkspace
-        lots={mockLots}
-        receipts={mockReceipts}
-        vaccines={mockVaccines}
+        lots={lots}
+        receipts={receipts}
+        vaccines={vaccines}
         canMoveStock={role === "ADMIN" || role === "NV_KHO"}
         canEditLots={role === "ADMIN" || role === "NV_KHO"}
         canDeleteLots={role === "ADMIN"}

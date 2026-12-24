@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { StaffVaccineTable } from "@/components/vaccines/staff-vaccine-table";
-import { mockVaccines } from "@/lib/mock-data";
+import { getVaccines } from "@/lib/api/staff-inventory";
 import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -29,7 +29,7 @@ export default async function StaffVaccinesPage() {
           )
         }
       />
-      <StaffVaccineTable vaccines={mockVaccines} canEdit={canEdit} canDelete={canDelete} />
+      <StaffVaccineTable vaccines={await getVaccines()} canEdit={canEdit} canDelete={canDelete} />
     </div>
   );
 }

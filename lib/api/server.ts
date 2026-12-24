@@ -12,6 +12,7 @@ interface CallOptions {
   query?: Query;
   body?: unknown;
   anonymous?: boolean;
+  headers?: Record<string, string>;
 }
 
 export interface ReadOptions {
@@ -33,7 +34,7 @@ export async function apiCall<T>(method: string, path: string, options: CallOpti
   let token: string | undefined;
   if (options.anonymous) await connection();
   else token = (await cookies()).get(ACCESS_COOKIE)?.value;
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", ...options.headers };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   let response: Response;

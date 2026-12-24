@@ -5,7 +5,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSuccess, RadioGroupField, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
 import { formatDate, formatNumber, LOT_STATUS } from "@/lib/format";
-import { mockDeleteLot } from "@/lib/mock-api";
+import { deleteLotAction } from "@/lib/api/staff-inventory-actions";
 import type { KhoVacXinResponse, TinhTrangLoKho } from "@/lib/types";
 import { useTodayIso } from "@/lib/use-today";
 import { ExpiryText, LotStatusBadge } from "./stock-badges";
@@ -82,7 +82,7 @@ export function StockOverview({ lots, canEdit, canDelete, notice, onExport, onEd
     if (!pendingDelete) return;
     setDeleting(true);
     setDeleteError(null);
-    const result = await mockDeleteLot(pendingDelete);
+    const result = await deleteLotAction(pendingDelete);
     setDeleting(false);
     if (!result.ok) {
       setDeleteError(result.error.message);

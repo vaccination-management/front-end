@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSuccess, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import type { VacXinResponse } from "@/lib/types";
-import { mockDeleteVaccine } from "@/lib/vaccines";
+import { deleteVaccineAction } from "@/lib/api/staff-inventory-actions";
 import { StockBadge } from "./vaccine-card";
 
 interface Filters {
@@ -52,7 +52,7 @@ export function StaffVaccineTable({ vaccines: initial, canEdit, canDelete }: Sta
     if (!pendingDelete) return;
     setDeleting(true);
     setDeleteError(null);
-    const result = await mockDeleteVaccine(pendingDelete);
+    const result = await deleteVaccineAction(pendingDelete);
     setDeleting(false);
     if (!result.ok) {
       setDeleteError(result.error.message);

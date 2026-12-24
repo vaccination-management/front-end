@@ -12,7 +12,7 @@ import {
   TextField,
 } from "@/components/ui/form-field";
 import { formatDate, formatNumber } from "@/lib/format";
-import { mockExportStock, type StockResult } from "@/lib/mock-api";
+import { exportStockAction, type StockResult } from "@/lib/api/staff-inventory-actions";
 import type { KhoVacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useTodayIso } from "@/lib/use-today";
@@ -72,7 +72,7 @@ export function ExportPanel({ lots, initialLotId, onExported, onBack }: ExportPa
     const key = idempotencyKey ?? crypto.randomUUID();
     setIdempotencyKey(key);
     setSubmitting(true);
-    const result = await mockExportStock({ maLoKho: Number(values.maLoKho), soLuong: Number(values.soLuong) }, key, lots);
+    const result = await exportStockAction({ maLoKho: Number(values.maLoKho), soLuong: Number(values.soLuong) }, key);
     setSubmitting(false);
     if (!result.ok) {
       if (result.error.message.startsWith("Số lượng")) form.setFieldError("soLuong", result.error.message);

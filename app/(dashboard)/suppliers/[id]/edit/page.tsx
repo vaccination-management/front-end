@@ -2,19 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { SupplierForm } from "@/components/suppliers/supplier-form";
-import { mockSuppliers } from "@/lib/suppliers";
+import { getSupplier } from "@/lib/api/staff-inventory";
 
 export const metadata: Metadata = {
   title: "Sửa nhà cung cấp",
 };
 
-export function generateStaticParams() {
-  return mockSuppliers.map((s) => ({ id: String(s.maNhaCungCap) }));
-}
-
 export default async function EditSupplierPage({ params }: PageProps<"/suppliers/[id]/edit">) {
   const { id } = await params;
-  const supplier = mockSuppliers.find((s) => String(s.maNhaCungCap) === id);
+  const supplier = await getSupplier(id);
   if (!supplier) notFound();
   return (
     <div className="mx-auto max-w-4xl space-y-6">

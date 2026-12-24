@@ -7,16 +7,12 @@ import { Icon, type IconName } from "@/components/icon";
 import { SupplierTransactions } from "@/components/suppliers/supplier-transactions";
 import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/format";
-import { mockSupplierTransactions, mockSuppliers } from "@/lib/suppliers";
+import { getSupplier, getSupplierTransactions } from "@/lib/api/staff-inventory";
 import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Chi tiết nhà cung cấp",
 };
-
-export function generateStaticParams() {
-  return mockSuppliers.map((s) => ({ id: String(s.maNhaCungCap) }));
-}
 
 function Info({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
   return (
@@ -37,14 +33,12 @@ function Info({ icon, label, children }: { icon: IconName; label: string; childr
 export default async function SupplierDetailPage({ params }: PageProps<"/suppliers/[id]">) {
   const account = await requireStaff();
   const { id } = await params;
-  const supplier = mockSuppliers.find((s) => String(s.maNhaCungCap) === id);
+  const supplier = await getSupplier(id);
   if (!supplier) notFound();
 
   const role = account.tenVaiTro;
   const canManage = ["ADMIN", "NV_TAI_CHINH"].includes(role);
-  const transactions = mockSupplierTransactions
-    .filter((t) => t.maNhaCungCap === supplier.maNhaCungCap)
-    .sort((a, b) => b.ngayGiaoDich.localeCompare(a.ngayGiaoDich));
+  const transactions = canManage ? await getSupplierTransactions(supplier.maNhaCungCap) : [];
   const total = transactions.reduce((s, t) => s + t.gia, 0);
 
   return (

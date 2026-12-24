@@ -13,7 +13,7 @@ import {
   TextField,
 } from "@/components/ui/form-field";
 import { formatDate, formatNumber } from "@/lib/format";
-import { mockUpdateLot } from "@/lib/mock-api";
+import { updateLotAction } from "@/lib/api/staff-inventory-actions";
 import type { KhoVacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useTodayIso } from "@/lib/use-today";
@@ -34,12 +34,11 @@ const schema: Schema<LotEditValues> = {
 
 interface LotEditPanelProps {
   lot: KhoVacXinResponse;
-  lots: KhoVacXinResponse[];
   onSaved: (lot: KhoVacXinResponse) => void;
   onBack: () => void;
 }
 
-export function LotEditPanel({ lot, lots, onSaved, onBack }: LotEditPanelProps) {
+export function LotEditPanel({ lot, onSaved, onBack }: LotEditPanelProps) {
   const form = useForm<LotEditValues>({
     initialValues: { soLo: lot.soLo, ngayNhan: lot.ngayNhan ?? "", hanSuDung: lot.hanSuDung },
     schema,
@@ -55,11 +54,11 @@ export function LotEditPanel({ lot, lots, onSaved, onBack }: LotEditPanelProps) 
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockUpdateLot(
-      lot,
-      { soLo: values.soLo.trim(), ngayNhan: values.ngayNhan || null, hanSuDung: values.hanSuDung },
-      lots,
-    );
+    const result = await updateLotAction(lot, {
+      soLo: values.soLo.trim(),
+      ngayNhan: values.ngayNhan || null,
+      hanSuDung: values.hanSuDung,
+    });
     setSubmitting(false);
     if (!result.ok) {
       if (result.error.status === 409) form.setFieldError("soLo", result.error.message);
