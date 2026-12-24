@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { PageHeader, secondaryLinkClass } from "@/components/dashboard/page-header";
+import { PageHeader, primaryLinkClass, secondaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon, type IconName } from "@/components/icon";
 import { SupplierTransactions } from "@/components/suppliers/supplier-transactions";
 import { Card } from "@/components/ui/card";
@@ -50,10 +50,16 @@ export default async function SupplierDetailPage({ params }: PageProps<"/supplie
         backLabel="Quay lại danh sách nhà cung cấp"
         actions={
           canManage && (
-            <Link href={`/suppliers/${supplier.maNhaCungCap}/edit`} className={secondaryLinkClass}>
-              <Icon name="pencil" className="size-4" />
-              Sửa thông tin
-            </Link>
+            <>
+              <Link href={`/suppliers/${supplier.maNhaCungCap}/edit`} className={secondaryLinkClass}>
+                <Icon name="pencil" className="size-4" />
+                Sửa thông tin
+              </Link>
+              <Link href={`/supplier-transactions/new?maNhaCungCap=${supplier.maNhaCungCap}`} className={primaryLinkClass}>
+                <Icon name="plus" className="size-4" />
+                Thêm giao dịch
+              </Link>
+            </>
           )
         }
       />
@@ -94,7 +100,15 @@ export default async function SupplierDetailPage({ params }: PageProps<"/supplie
         </Card>
       </div>
 
-      <Card title="Lịch sử giao dịch nhập hàng" description="Hóa đơn mua vắc xin từ nhà cung cấp này">
+      <Card
+        title="Lịch sử giao dịch nhập hàng"
+        description="Hóa đơn mua vắc xin từ nhà cung cấp này"
+        action={
+          canManage && transactions.length > 0
+            ? { label: "Quản lý giao dịch", href: `/supplier-transactions?maNhaCungCap=${supplier.maNhaCungCap}` }
+            : undefined
+        }
+      >
         {canManage ? (
           <SupplierTransactions transactions={transactions} />
         ) : (

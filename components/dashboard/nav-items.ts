@@ -41,6 +41,7 @@ export const navGroups: NavGroup[] = [
     title: "Tài chính & báo cáo",
     items: [
       { label: "Giao dịch khách hàng", href: "/customer-transactions", icon: "receipt", roles: ["ADMIN", "NV_TAI_CHINH"] },
+      { label: "Giao dịch nhà cung cấp", href: "/supplier-transactions", icon: "wallet", roles: ["ADMIN", "NV_TAI_CHINH"] },
       { label: "Thống kê báo cáo", href: "/statistics", icon: "chart", roles: ["ADMIN", "NV_Y_TE", "NV_KHO", "NV_TAI_CHINH"] },
     ],
   },
