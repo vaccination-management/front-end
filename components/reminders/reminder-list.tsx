@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { Icon } from "@/components/icon";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -21,20 +22,13 @@ import {
 } from "@/lib/reminders";
 import { deleteReminderAction, sendReminderAction } from "@/lib/api/staff-care-actions";
 import type { NguoiDungResponse } from "@/lib/types";
+import type { PageInfo } from "@/lib/api/paging";
+import { Pagination } from "@/components/ui/pagination";
+import { emptyReminderFilters, REMINDER_STATUSES, type ReminderFilters } from "@/lib/list-filters";
+import { useSyncedList, useUrlFilters } from "@/lib/use-url-filters";
 
 const iconButton =
   "inline-flex size-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
-
-interface Filters {
-  keyword: string;
-  trangThaiGui: TrangThaiGui | "";
-  nguon: "" | "tu-dong" | "nhan-vien";
-  tuNgay: string;
-  denNgay: string;
-}
-
-const emptyFilters: Filters = { keyword: "", trangThaiGui: "", nguon: "", tuNgay: "", denNgay: "" };
-const statuses = Object.keys(SEND_STATUS) as TrangThaiGui[];
 
 export function SendStatusBadge({ status }: { status: TrangThaiGui }) {
   const s = SEND_STATUS[status];
@@ -47,12 +41,16 @@ export function SendStatusBadge({ status }: { status: TrangThaiGui }) {
 
 interface ReminderListProps {
   reminders: NhacLichTiemResponse[];
+  info: PageInfo;
+  counts: Record<TrangThaiGui | "ALL", number>;
+  filters: ReminderFilters;
   customers: NguoiDungResponse[];
 }
 
-export function ReminderList({ reminders: initial, customers }: ReminderListProps) {
-  const [reminders, setReminders] = useState(initial);
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
+export function ReminderList({ reminders: items, info, counts, filters: initial, customers }: ReminderListProps) {
+  const [reminders, setReminders] = useSyncedList(items);
+  const { filters, setFilter, reset, isDefault, pending } = useUrlFilters(initial, emptyReminderFilters, ["keyword"]);
+  const router = useRouter();
   const [busyId, setBusyId] = useState<number | null>(null);
   const [pendingDelete, setPendingDelete] = useState<NhacLichTiemResponse | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -60,38 +58,6 @@ export function ReminderList({ reminders: initial, customers }: ReminderListProp
   const [error, setError] = useState<string | null>(null);
 
   const phoneOf = useMemo(() => new Map(customers.map((c) => [c.maNguoiDung, c.soDienThoai])), [customers]);
-
-  const setFilter = useCallback(
-    <K extends keyof Filters>(field: K, value: Filters[K]) => setFilters((prev) => ({ ...prev, [field]: value })),
-    [],
-  );
-  const isDefault = (Object.keys(emptyFilters) as (keyof Filters)[]).every((k) => filters[k] === emptyFilters[k]);
-
-  const inRange = useMemo(() => {
-    const k = filters.keyword.trim().toLowerCase().replace(/\s/g, "");
-    return reminders
-      .filter((r) => {
-        if (
-          k &&
-          ![r.tenNguoiDung, r.email, phoneOf.get(r.maNguoiDung)].some((v) =>
-            v?.toLowerCase().replace(/\s/g, "").includes(k),
-          )
-        )
-          return false;
-        if (filters.nguon === "tu-dong" && !r.tuDong) return false;
-        if (filters.nguon === "nhan-vien" && r.tuDong) return false;
-        const day = r.thoiGianGui.slice(0, 10);
-        if (filters.tuNgay && day < filters.tuNgay) return false;
-        if (filters.denNgay && day > filters.denNgay) return false;
-        return true;
-      })
-      .sort((a, b) => b.thoiGianGui.localeCompare(a.thoiGianGui) || b.maNhacLich - a.maNhacLich);
-  }, [reminders, filters.keyword, filters.nguon, filters.tuNgay, filters.denNgay, phoneOf]);
-  const visible = filters.trangThaiGui ? inRange.filter((r) => r.trangThaiGui === filters.trangThaiGui) : inRange;
-  const counts = statuses.reduce<Record<TrangThaiGui, number>>(
-    (acc, s) => ({ ...acc, [s]: inRange.filter((r) => r.trangThaiGui === s).length }),
-    {} as Record<TrangThaiGui, number>,
-  );
 
   async function send(reminder: NhacLichTiemResponse) {
     setBusyId(reminder.maNhacLich);
@@ -119,6 +85,7 @@ export function ReminderList({ reminders: initial, customers }: ReminderListProp
     setReminders((prev) => prev.filter((r) => r.maNhacLich !== pendingDelete.maNhacLich));
     setNotice(`Đã xóa nhắc lịch NL-${pendingDelete.maNhacLich} của ${pendingDelete.tenNguoiDung}.`);
     setPendingDelete(null);
+    router.refresh();
   }
 
   return (
@@ -145,7 +112,7 @@ export function ReminderList({ reminders: initial, customers }: ReminderListProp
                 { value: "nhan-vien", label: "Nhân viên tạo" },
               ]}
               value={filters.nguon}
-              onChange={(e) => setFilter("nguon", e.target.value as Filters["nguon"])}
+              onChange={(e) => setFilter("nguon", e.target.value as ReminderFilters["nguon"])}
             />
           </div>
           <div className={compactFieldClass}>
@@ -179,9 +146,9 @@ export function ReminderList({ reminders: initial, customers }: ReminderListProp
                 filters.trangThaiGui === "" ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
             >
-              Tất cả <span className="tabular-nums opacity-80">{inRange.length}</span>
+              Tất cả <span className="tabular-nums opacity-80">{counts.ALL}</span>
             </button>
-            {statuses.map((s) => (
+            {REMINDER_STATUSES.map((s) => (
               <button
                 key={s}
                 type="button"
@@ -195,14 +162,16 @@ export function ReminderList({ reminders: initial, customers }: ReminderListProp
               </button>
             ))}
           </div>
-          <ResetFiltersButton onClick={() => setFilters(emptyFilters)} disabled={isDefault} />
+          <ResetFiltersButton onClick={reset} disabled={isDefault} />
         </div>
       </section>
 
       <FormSuccess message={notice} />
       <FormAlert message={error} />
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section
+        className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity ${pending ? "opacity-60" : ""}`}
+      >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] text-left text-sm">
             <thead>
@@ -216,7 +185,7 @@ export function ReminderList({ reminders: initial, customers }: ReminderListProp
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {visible.map((r) => {
+              {reminders.map((r) => {
                 const sent = r.trangThaiGui === "DA_GUI";
                 const phone = phoneOf.get(r.maNguoiDung);
                 return (
@@ -299,7 +268,7 @@ export function ReminderList({ reminders: initial, customers }: ReminderListProp
             </tbody>
           </table>
         </div>
-        {visible.length === 0 && (
+        {reminders.length === 0 && (
           <div className="flex flex-col items-center px-5 py-14 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
               <Icon name="bell" className="size-6" />
@@ -308,6 +277,7 @@ export function ReminderList({ reminders: initial, customers }: ReminderListProp
             <p className="mt-1 text-sm text-slate-500">Thử đổi trạng thái hoặc khoảng ngày gửi.</p>
           </div>
         )}
+      {info.totalElements > 0 && <Pagination info={info} label="nhắc lịch" />}
       </section>
 
       <ConfirmDialog

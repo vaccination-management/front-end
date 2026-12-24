@@ -19,7 +19,6 @@ import {
   roleBadge,
   roleLabel,
   roleRules,
-  type AccountItem,
   type RoleItem,
 } from "@/lib/accounts";
 import { deleteRoleAction, saveRoleAction } from "@/lib/api/staff-people-actions";
@@ -116,17 +115,17 @@ function RoleForm({ role, onSaved, onCancel }: RoleFormProps) {
 
 interface RoleListProps {
   roles: RoleItem[];
-  accounts: AccountItem[];
+  usageByRole: Record<number, number>;
   onChange: (roles: RoleItem[]) => void;
 }
 
-export function RoleList({ roles, accounts, onChange }: RoleListProps) {
+export function RoleList({ roles, usageByRole, onChange }: RoleListProps) {
   const [editing, setEditing] = useState<RoleItem | "new" | null>(null);
   const [pendingDelete, setPendingDelete] = useState<RoleItem | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const usage = (id: number) => accounts.filter((a) => a.maVaiTro === id).length;
+  const usage = (id: number) => usageByRole[id] ?? 0;
   const closeDialog = useCallback(() => {
     setPendingDelete(null);
     setDeleteError(null);

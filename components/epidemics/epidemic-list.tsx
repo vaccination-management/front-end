@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useState } from "react";
 import { Icon } from "@/components/icon";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -15,65 +16,35 @@ import {
 import { deleteEpidemicAction } from "@/lib/api/staff-care-actions";
 import { formatDate, formatNumber } from "@/lib/format";
 import type { ThongTinDichBenhResponse, VacXinResponse } from "@/lib/types";
-import { useDefaultToday, useTodayIso } from "@/lib/use-today";
+import type { PageInfo } from "@/lib/api/paging";
+import { Pagination } from "@/components/ui/pagination";
+import { emptyEpidemicFilters, type EpidemicFilters } from "@/lib/list-filters";
+import { useSyncedList, useUrlFilters } from "@/lib/use-url-filters";
 
 const iconButton =
   "inline-flex size-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800";
 
-interface Filters {
-  keyword: string;
-  diaChi: string;
-  maVacXinPhong: string;
-  tuNgay: string;
-  denNgay: string;
-}
-
-const emptyFilters: Filters = { keyword: "", diaChi: "", maVacXinPhong: "", tuNgay: "", denNgay: "" };
-
-function matches(e: ThongTinDichBenhResponse, f: Filters) {
-  const k = f.keyword.trim().toLowerCase();
-  if (k && ![e.loaiBenhDich, e.diaChi, e.duongLayNhiem].some((v) => v?.toLowerCase().includes(k))) return false;
-  const area = f.diaChi.trim().toLowerCase();
-  if (area && !e.diaChi.toLowerCase().includes(area)) return false;
-  if (f.maVacXinPhong && String(e.maVacXinPhong) !== f.maVacXinPhong) return false;
-  if (f.tuNgay && e.thoiDiemKhaoSat < f.tuNgay) return false;
-  if (f.denNgay && e.thoiDiemKhaoSat > f.denNgay) return false;
-  return true;
-}
-
 interface EpidemicListProps {
   epidemics: ThongTinDichBenhResponse[];
+  info: PageInfo;
+  filters: EpidemicFilters;
   vaccines: VacXinResponse[];
   canManage: boolean;
 }
 
-export function EpidemicList({ epidemics: initial, vaccines, canManage }: EpidemicListProps) {
-  const [epidemics, setEpidemics] = useState(initial);
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
+export function EpidemicList({ epidemics: items, info, filters: initial, vaccines, canManage }: EpidemicListProps) {
+  const router = useRouter();
+  const [epidemics, setEpidemics] = useSyncedList(items);
+  const { filters, setFilter, reset, isDefault, pending } = useUrlFilters(initial, emptyEpidemicFilters, [
+    "keyword",
+    "diaChi",
+  ]);
   const [pendingDelete, setPendingDelete] = useState<ThongTinDichBenhResponse | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const today = useTodayIso();
 
-  const setFilter = useCallback(
-    <K extends keyof Filters>(field: K, value: Filters[K]) => setFilters((prev) => ({ ...prev, [field]: value })),
-    [],
-  );
-  const applyDefaultTo = useCallback((value: string) => setFilter("denNgay", value), [setFilter]);
-  useDefaultToday(filters.denNgay, applyDefaultTo);
-
-  const defaults: Filters = { ...emptyFilters, denNgay: today ?? "" };
-  const isDefault = (Object.keys(defaults) as (keyof Filters)[]).every((k) => filters[k] === defaults[k]);
-
-  const visible = useMemo(
-    () =>
-      epidemics
-        .filter((e) => matches(e, filters))
-        .sort((a, b) => b.thoiDiemKhaoSat.localeCompare(a.thoiDiemKhaoSat) || b.maDichBenh - a.maDichBenh),
-    [epidemics, filters],
-  );
-  const totalCases = visible.reduce((sum, e) => sum + (e.soNguoiBiNhiem ?? 0), 0);
-  const withoutVaccine = visible.filter((e) => e.maVacXinPhong == null).length;
+  const totalCases = epidemics.reduce((sum, e) => sum + (e.soNguoiBiNhiem ?? 0), 0);
+  const withoutVaccine = epidemics.filter((e) => e.maVacXinPhong == null).length;
 
   const closeDialog = useCallback(() => setPendingDelete(null), []);
 
@@ -86,6 +57,7 @@ export function EpidemicList({ epidemics: initial, vaccines, canManage }: Epidem
     setEpidemics((prev) => prev.filter((e) => e.maDichBenh !== pendingDelete.maDichBenh));
     setNotice(`Đã xóa thông tin dịch "${pendingDelete.loaiBenhDich}" tại ${pendingDelete.diaChi}.`);
     setPendingDelete(null);
+    router.refresh();
   }
 
   return (
@@ -145,7 +117,7 @@ export function EpidemicList({ epidemics: initial, vaccines, canManage }: Epidem
         </FieldRow>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
           <p className="text-slate-600">
-            <strong className="text-slate-900">{visible.length}</strong> đợt khảo sát ·{" "}
+            <strong className="text-slate-900">{formatNumber(info.totalElements)}</strong> đợt khảo sát · trên trang này{" "}
             <strong className="text-slate-900">{formatNumber(totalCases)}</strong> ca ghi nhận
             {withoutVaccine > 0 && (
               <>
@@ -154,13 +126,15 @@ export function EpidemicList({ epidemics: initial, vaccines, canManage }: Epidem
               </>
             )}
           </p>
-          <ResetFiltersButton onClick={() => setFilters(defaults)} disabled={isDefault} />
+          <ResetFiltersButton onClick={reset} disabled={isDefault} />
         </div>
       </section>
 
       <FormSuccess message={notice} />
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section
+        className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity ${pending ? "opacity-60" : ""}`}
+      >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] text-left text-sm">
             <thead>
@@ -175,7 +149,7 @@ export function EpidemicList({ epidemics: initial, vaccines, canManage }: Epidem
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {visible.map((e) => (
+              {epidemics.map((e) => (
                 <tr key={e.maDichBenh} className="transition hover:bg-slate-50/70">
                   <td className="px-5 py-3">
                     <Link href={`/epidemics/${e.maDichBenh}`} className="font-medium text-slate-900 hover:text-teal-700">
@@ -234,7 +208,7 @@ export function EpidemicList({ epidemics: initial, vaccines, canManage }: Epidem
             </tbody>
           </table>
         </div>
-        {visible.length === 0 && (
+        {epidemics.length === 0 && (
           <div className="flex flex-col items-center px-5 py-14 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
               <Icon name="virus" className="size-6" />
@@ -243,6 +217,7 @@ export function EpidemicList({ epidemics: initial, vaccines, canManage }: Epidem
             <p className="mt-1 text-sm text-slate-500">Thử đổi khu vực hoặc khoảng ngày khảo sát.</p>
           </div>
         )}
+      {info.totalElements > 0 && <Pagination info={info} label="đợt khảo sát" />}
       </section>
 
       <ConfirmDialog

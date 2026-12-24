@@ -1,29 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
 import { Icon } from "@/components/icon";
 import { ResetFiltersButton, TextField } from "@/components/ui/form-field";
 import { formatAge, formatDate, GENDER_LABELS } from "@/lib/format";
 import type { HoSoBenhAnResponse } from "@/lib/types";
+import { Pagination } from "@/components/ui/pagination";
+import type { PageInfo } from "@/lib/api/paging";
+import { emptyMedicalRecordFilters, type MedicalRecordFilters } from "@/lib/list-filters";
 import { useTodayIso } from "@/lib/use-today";
-
-function matches(record: HoSoBenhAnResponse, patientId: string, keyword: string) {
-  if (patientId && String(record.maNguoiDung) !== patientId) return false;
-  const k = keyword.trim().toLowerCase();
-  if (k && ![record.tenNguoiDung, record.soDienThoai, record.nguoiGiamHo].some((v) => v?.toLowerCase().includes(k)))
-    return false;
-  return true;
-}
+import { useUrlFilters } from "@/lib/use-url-filters";
 
 const actionClass =
   "inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50";
 
-export function RecordSearch({ records }: { records: HoSoBenhAnResponse[] }) {
-  const [patientId, setPatientId] = useState("");
-  const [keyword, setKeyword] = useState("");
+interface RecordSearchProps {
+  records: HoSoBenhAnResponse[];
+  info: PageInfo;
+  filters: MedicalRecordFilters;
+}
+
+export function RecordSearch({ records, info, filters: initial }: RecordSearchProps) {
+  const { filters, setFilter, reset, isDefault, pending } = useUrlFilters(initial, emptyMedicalRecordFilters, [
+    "maNguoiDung",
+    "keyword",
+  ]);
   const today = useTodayIso();
-  const visible = useMemo(() => records.filter((r) => matches(r, patientId, keyword)), [records, patientId, keyword]);
+  const visible = records;
 
   return (
     <div className="space-y-4">
@@ -36,8 +39,8 @@ export function RecordSearch({ records }: { records: HoSoBenhAnResponse[] }) {
               digitsOnly
               maxLength={10}
               placeholder="vd: 15"
-              value={patientId}
-              onChange={(e) => setPatientId(e.target.value)}
+              value={filters.maNguoiDung}
+              onChange={(e) => setFilter("maNguoiDung", e.target.value)}
             />
           </div>
           <div className="w-full sm:min-w-72 sm:flex-1">
@@ -46,26 +49,20 @@ export function RecordSearch({ records }: { records: HoSoBenhAnResponse[] }) {
               label="Họ tên, số điện thoại, người giám hộ"
               icon="search"
               placeholder="vd: Nguyễn Văn An, 0901..."
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
+              value={filters.keyword}
+              onChange={(e) => setFilter("keyword", e.target.value)}
             />
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
           <p className="text-slate-600">
-            <strong className="text-slate-900">{visible.length}</strong> hồ sơ bệnh án
+            <strong className="text-slate-900">{info.totalElements}</strong> hồ sơ bệnh án
           </p>
-          <ResetFiltersButton
-            onClick={() => {
-              setPatientId("");
-              setKeyword("");
-            }}
-            disabled={!patientId && !keyword}
-          />
+          <ResetFiltersButton onClick={reset} disabled={isDefault} />
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity ${pending ? "opacity-60" : ""}`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[920px] text-left text-sm">
             <thead>
@@ -128,6 +125,7 @@ export function RecordSearch({ records }: { records: HoSoBenhAnResponse[] }) {
             <p className="mt-1 text-sm text-slate-500">Kiểm tra lại ID bệnh nhân hoặc từ khóa tìm kiếm.</p>
           </div>
         )}
+        {info.totalElements > 0 && <Pagination info={info} label="hồ sơ" />}
       </section>
     </div>
   );

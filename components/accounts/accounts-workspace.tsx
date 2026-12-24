@@ -1,8 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon, type IconName } from "@/components/icon";
 import type { AccountItem, RoleItem } from "@/lib/accounts";
+import type { PageInfo } from "@/lib/api/paging";
+import type { AccountFilters } from "@/lib/list-filters";
+import type { TrangThaiTaiKhoan } from "@/lib/types";
+import { useSyncedList } from "@/lib/use-url-filters";
 import { AccountList } from "./account-list";
 import { RoleList } from "./role-list";
 
@@ -10,18 +15,38 @@ type Tab = "accounts" | "roles";
 
 interface AccountsWorkspaceProps {
   accounts: AccountItem[];
+  info: PageInfo;
+  counts: Record<TrangThaiTaiKhoan | "ALL", number>;
+  filters: AccountFilters;
+  totalAccounts: number;
+  usageByRole: Record<number, number>;
   roles: RoleItem[];
   currentAccountId: number;
 }
 
-export function AccountsWorkspace({ accounts: initialAccounts, roles: initialRoles, currentAccountId }: AccountsWorkspaceProps) {
+export function AccountsWorkspace({
+  accounts: pageAccounts,
+  info,
+  counts,
+  filters,
+  totalAccounts,
+  usageByRole,
+  roles: initialRoles,
+  currentAccountId,
+}: AccountsWorkspaceProps) {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("accounts");
-  const [accounts, setAccounts] = useState(initialAccounts);
-  const [roles, setRoles] = useState(initialRoles);
+  const [accounts, setAccounts] = useSyncedList(pageAccounts);
+  const [roles, setRoles] = useSyncedList(initialRoles);
   const tabs: { id: Tab; label: string; icon: IconName; count: number }[] = [
-    { id: "accounts", label: "Tài khoản", icon: "users", count: accounts.length },
+    { id: "accounts", label: "Tài khoản", icon: "users", count: totalAccounts },
     { id: "roles", label: "Vai trò", icon: "keyRound", count: roles.length },
   ];
+
+  function changeAccounts(next: AccountItem[]) {
+    setAccounts(next);
+    router.refresh();
+  }
 
   return (
     <div className="space-y-6">
@@ -47,8 +72,18 @@ export function AccountsWorkspace({ accounts: initialAccounts, roles: initialRol
         })}
       </div>
       <div role="tabpanel">
-        {tab === "accounts" && <AccountList accounts={accounts} roles={roles} onChange={setAccounts} currentAccountId={currentAccountId} />}
-        {tab === "roles" && <RoleList roles={roles} accounts={accounts} onChange={setRoles} />}
+        {tab === "accounts" && (
+          <AccountList
+            accounts={accounts}
+            info={info}
+            counts={counts}
+            filters={filters}
+            roles={roles}
+            onChange={changeAccounts}
+            currentAccountId={currentAccountId}
+          />
+        )}
+        {tab === "roles" && <RoleList roles={roles} usageByRole={usageByRole} onChange={setRoles} />}
       </div>
     </div>
   );

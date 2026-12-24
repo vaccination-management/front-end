@@ -1,38 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Icon } from "@/components/icon";
 import { compactFieldClass, FieldRow, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
 import type { LoaiPhanHoiResponse, PhanHoiCapCaoResponse } from "@/lib/feedback";
 import { formatDateTime } from "@/lib/format";
-import { useDefaultToday, useTodayIso } from "@/lib/use-today";
-
-interface Filters {
-  keyword: string;
-  maLoaiPhanHoi: string;
-  tuNgay: string;
-  denNgay: string;
-}
-
-const emptyFilters: Filters = { keyword: "", maLoaiPhanHoi: "", tuNgay: "", denNgay: "" };
+import type { PageInfo } from "@/lib/api/paging";
+import { Pagination } from "@/components/ui/pagination";
+import { emptyDirectorFeedbackFilters, type DirectorFeedbackFilters } from "@/lib/list-filters";
+import { useUrlFilters } from "@/lib/use-url-filters";
 
 interface DirectorFeedbacksProps {
   feedbacks: PhanHoiCapCaoResponse[];
+  info: PageInfo;
+  filters: DirectorFeedbackFilters;
   types: LoaiPhanHoiResponse[];
 }
 
-export function DirectorFeedbacks({ feedbacks, types }: DirectorFeedbacksProps) {
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const today = useTodayIso();
-  const setFilter = useCallback(
-    <K extends keyof Filters>(field: K, value: Filters[K]) => setFilters((prev) => ({ ...prev, [field]: value })),
-    [],
-  );
-  const applyDefaultTo = useCallback((value: string) => setFilter("denNgay", value), [setFilter]);
-  useDefaultToday(filters.denNgay, applyDefaultTo);
-  const defaults: Filters = { ...emptyFilters, denNgay: today ?? "" };
-  const isDefault = (Object.keys(defaults) as (keyof Filters)[]).every((k) => filters[k] === defaults[k]);
+export function DirectorFeedbacks({ feedbacks, info, filters: initial, types }: DirectorFeedbacksProps) {
+  const { filters, setFilter, reset, isDefault, pending } = useUrlFilters(initial, emptyDirectorFeedbackFilters, [
+    "keyword",
+  ]);
 
   const typeOptions = useMemo(() => {
     const options = types.map((t) => ({ value: String(t.maLoaiPhanHoi), label: t.tenPhanHoi }));
@@ -41,24 +30,6 @@ export function DirectorFeedbacks({ feedbacks, types }: DirectorFeedbacksProps) 
         options.push({ value: String(f.maLoaiPhanHoi), label: `${f.tenLoaiPhanHoi} (đã xóa)` });
     return options;
   }, [types, feedbacks]);
-
-  const visible = useMemo(() => {
-    const k = filters.keyword.trim().toLowerCase().replace(/\s/g, "");
-    return feedbacks
-      .filter((f) => {
-        if (
-          k &&
-          ![f.tenNguoiDung, f.soDienThoai, f.noiDung].some((v) => v?.toLowerCase().replace(/\s/g, "").includes(k))
-        )
-          return false;
-        if (filters.maLoaiPhanHoi && String(f.maLoaiPhanHoi) !== filters.maLoaiPhanHoi) return false;
-        const day = f.ngayGui.slice(0, 10);
-        if (filters.tuNgay && day < filters.tuNgay) return false;
-        if (filters.denNgay && day > filters.denNgay) return false;
-        return true;
-      })
-      .sort((a, b) => b.ngayGui.localeCompare(a.ngayGui));
-  }, [feedbacks, filters]);
 
   return (
     <div className="space-y-4">
@@ -107,15 +78,17 @@ export function DirectorFeedbacks({ feedbacks, types }: DirectorFeedbacksProps) 
         </FieldRow>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
           <p className="text-slate-600">
-            <strong className="text-slate-900">{visible.length}</strong> góp ý gửi ban giám đốc
+            <strong className="text-slate-900">{info.totalElements}</strong> góp ý gửi ban giám đốc
           </p>
-          <ResetFiltersButton onClick={() => setFilters(defaults)} disabled={isDefault} />
+          <ResetFiltersButton onClick={reset} disabled={isDefault} />
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section
+        className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity ${pending ? "opacity-60" : ""}`}
+      >
         <ul className="divide-y divide-slate-100">
-          {visible.map((f) => (
+          {feedbacks.map((f) => (
             <li key={f.maPhanHoiCapCao} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
                 <Icon name="messageHeart" className="size-5" />
@@ -138,7 +111,7 @@ export function DirectorFeedbacks({ feedbacks, types }: DirectorFeedbacksProps) 
             </li>
           ))}
         </ul>
-        {visible.length === 0 && (
+        {feedbacks.length === 0 && (
           <div className="flex flex-col items-center px-5 py-14 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
               <Icon name="message" className="size-6" />
@@ -147,6 +120,7 @@ export function DirectorFeedbacks({ feedbacks, types }: DirectorFeedbacksProps) 
             <p className="mt-1 text-sm text-slate-500">Thử đổi loại phản hồi hoặc khoảng ngày.</p>
           </div>
         )}
+      {info.totalElements > 0 && <Pagination info={info} label="góp ý" />}
       </section>
     </div>
   );

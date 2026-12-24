@@ -1,57 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { Icon } from "@/components/icon";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { FormSuccess, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
+import { FormSuccess, ResetFiltersButton, TextField } from "@/components/ui/form-field";
+import { Pagination } from "@/components/ui/pagination";
+import type { PageInfo } from "@/lib/api/paging";
 import { deleteCustomerAction } from "@/lib/api/staff-people-actions";
 import { formatAge, formatDate, GENDER_LABELS, getInitials } from "@/lib/format";
 import type { NguoiDungResponse } from "@/lib/types";
+import { emptyKeywordFilters, type KeywordFilters } from "@/lib/list-filters";
 import { useTodayIso } from "@/lib/use-today";
-
-type AccountFilter = "" | "CO" | "CHUA";
-
-interface Filters {
-  keyword: string;
-  taiKhoan: AccountFilter;
-}
-
-const emptyFilters: Filters = { keyword: "", taiKhoan: "" };
-
-function matches(c: NguoiDungResponse, f: Filters) {
-  const k = f.keyword.trim().toLowerCase();
-  if (
-    k &&
-    String(c.maNguoiDung) !== k.replace(/^kh-/, "") &&
-    ![c.hoTen, c.soDienThoai, c.email, c.tenDangNhap, c.nguoiGiamHo].some((v) => v?.toLowerCase().includes(k))
-  )
-    return false;
-  if (f.taiKhoan === "CO" && c.maTaiKhoan == null) return false;
-  if (f.taiKhoan === "CHUA" && c.maTaiKhoan != null) return false;
-  return true;
-}
+import { useSyncedList, useUrlFilters } from "@/lib/use-url-filters";
 
 const iconButton =
   "inline-flex size-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800";
 
 interface CustomerListProps {
   customers: NguoiDungResponse[];
+  info: PageInfo;
+  filters: KeywordFilters;
   canDelete: boolean;
 }
 
-export function CustomerList({ customers: initial, canDelete }: CustomerListProps) {
-  const [customers, setCustomers] = useState(initial);
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
+export function CustomerList({ customers: items, info, filters: initial, canDelete }: CustomerListProps) {
+  const [customers, setCustomers] = useSyncedList(items);
+  const { filters, setFilter, reset, isDefault, pending } = useUrlFilters(initial, emptyKeywordFilters, ["keyword"]);
   const [pendingDelete, setPendingDelete] = useState<NguoiDungResponse | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const today = useTodayIso();
-  const visible = useMemo(() => customers.filter((c) => matches(c, filters)), [customers, filters]);
-  const withAccount = customers.filter((c) => c.maTaiKhoan != null).length;
-  const setFilter = <K extends keyof Filters>(field: K, value: Filters[K]) =>
-    setFilters((prev) => ({ ...prev, [field]: value }));
   const closeDialog = useCallback(() => setPendingDelete(null), []);
 
   async function confirmDelete() {
@@ -72,42 +52,27 @@ export function CustomerList({ customers: initial, canDelete }: CustomerListProp
   return (
     <div className="space-y-4">
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="grid gap-4 md:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
+        <div className="max-w-xl">
           <TextField
             id="kh-tu-khoa"
             label="Tìm khách hàng"
             icon="search"
-            placeholder="Mã KH, họ tên, số điện thoại, email, tên đăng nhập, người giám hộ"
+            placeholder="Họ tên, số điện thoại, email hoặc tên đăng nhập"
             value={filters.keyword}
             onChange={(e) => setFilter("keyword", e.target.value)}
-          />
-          <SelectField
-            id="kh-tai-khoan"
-            label="Tài khoản đăng nhập"
-            placeholder="Tất cả"
-            options={[
-              { value: "CO", label: "Đã có tài khoản" },
-              { value: "CHUA", label: "Chưa có tài khoản (tạo tại quầy)" },
-            ]}
-            value={filters.taiKhoan}
-            onChange={(e) => setFilter("taiKhoan", e.target.value as AccountFilter)}
           />
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
           <p className="text-slate-600">
-            <strong className="text-slate-900">{visible.length}</strong> khách hàng ·{" "}
-            <strong className="text-slate-900">{withAccount}</strong> đã có tài khoản
+            <strong className="text-slate-900">{info.totalElements}</strong> khách hàng
           </p>
-          <ResetFiltersButton
-            onClick={() => setFilters(emptyFilters)}
-            disabled={filters.keyword === "" && filters.taiKhoan === ""}
-          />
+          <ResetFiltersButton onClick={reset} disabled={isDefault} />
         </div>
       </section>
 
       <FormSuccess message={notice} />
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity ${pending ? "opacity-60" : ""}`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1000px] text-left text-sm">
             <thead>
@@ -121,7 +86,7 @@ export function CustomerList({ customers: initial, canDelete }: CustomerListProp
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {visible.map((c) => (
+              {customers.map((c) => (
                 <tr key={c.maNguoiDung} className="transition hover:bg-slate-50/70">
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-3">
@@ -189,7 +154,7 @@ export function CustomerList({ customers: initial, canDelete }: CustomerListProp
             </tbody>
           </table>
         </div>
-        {visible.length === 0 && (
+        {customers.length === 0 && (
           <div className="flex flex-col items-center px-5 py-14 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
               <Icon name="users" className="size-6" />
@@ -198,6 +163,7 @@ export function CustomerList({ customers: initial, canDelete }: CustomerListProp
             <p className="mt-1 text-sm text-slate-500">Thử từ khóa khác hoặc bỏ bộ lọc tài khoản.</p>
           </div>
         )}
+        {info.totalElements > 0 && <Pagination info={info} label="khách hàng" />}
       </section>
 
       <ConfirmDialog
