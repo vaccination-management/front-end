@@ -14,7 +14,7 @@ import {
   TextField,
 } from "@/components/ui/form-field";
 import { formatCurrency, formatDateTime, REGISTRATION_STATUS } from "@/lib/format";
-import { mockConfirmRegistration } from "@/lib/registrations";
+import { confirmRegistrationAction } from "@/lib/api/staff-schedules-actions";
 import type { DangKyTiemResponse, TrangThaiDangKy, VacXinResponse } from "@/lib/types";
 import { useDefaultToday, useTodayIso } from "@/lib/use-today";
 
@@ -78,7 +78,7 @@ export function RegistrationList({ registrations: initial, vaccines }: Registrat
     setBusyId(reg.maDangKy);
     setNotice(null);
     setError(null);
-    const result = await mockConfirmRegistration(reg);
+    const result = await confirmRegistrationAction(reg);
     setBusyId(null);
     if (!result.ok) {
       setError(result.error.message);

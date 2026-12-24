@@ -2,21 +2,17 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { CompleteForm } from "@/components/registrations/complete-form";
-import { mockVaccines } from "@/lib/mock-data";
-import { mockRegistrations } from "@/lib/registrations";
+import { getRegistration, getUsableLots, getVaccines } from "@/lib/api/staff-schedules";
 
 export const metadata: Metadata = {
   title: "Ghi nhận đã tiêm",
 };
 
-export function generateStaticParams() {
-  return mockRegistrations.map((r) => ({ id: String(r.maDangKy) }));
-}
-
 export default async function CompleteRegistrationPage({ params }: PageProps<"/registrations/[id]/complete">) {
   const { id } = await params;
-  const registration = mockRegistrations.find((r) => String(r.maDangKy) === id);
+  const registration = await getRegistration(id);
   if (!registration) notFound();
+  const [vaccines, lots] = await Promise.all([getVaccines(), getUsableLots(registration.maDangKy)]);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -28,7 +24,8 @@ export default async function CompleteRegistrationPage({ params }: PageProps<"/r
       />
       <CompleteForm
         registration={registration}
-        vaccine={mockVaccines.find((v) => v.maVacXin === registration.maVacXin) ?? null}
+        vaccine={vaccines.find((v) => v.maVacXin === registration.maVacXin) ?? null}
+        lots={lots}
       />
     </div>
   );

@@ -16,7 +16,7 @@ import {
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { dosesRule, REGISTRATION_MESSAGES } from "@/lib/registration-rules";
 import { createMyRegistrationAction } from "@/lib/api/customer-actions";
-import { mockCreateRegistration, upcomingSchedulesFor } from "@/lib/registrations";
+import { createRegistrationAction } from "@/lib/api/staff-schedules-actions";
 import type { DangKyTiemResponse, LichTiemChungResponse, NguoiDungResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useNowIsoDateTime } from "@/lib/use-today";
@@ -55,19 +55,18 @@ type RegistrationFormProps =
       mode: "staff";
       customers: NguoiDungResponse[];
       vaccines: VacXinResponse[];
-      existing: DangKyTiemResponse[];
+      schedules: LichTiemChungResponse[];
     }
   | {
       mode: "customer";
       vaccines: VacXinResponse[];
       schedules: LichTiemChungResponse[];
-      existing: DangKyTiemResponse[];
       initialVaccineId?: number;
       initialScheduleId?: number;
     };
 
 export function RegistrationForm(props: RegistrationFormProps) {
-  const { vaccines, existing } = props;
+  const { vaccines } = props;
   const isCustomer = props.mode === "customer";
   const customers = props.mode === "staff" ? props.customers : NO_CUSTOMERS;
   const listHref = isCustomer ? "/my-registrations" : "/registrations";
@@ -95,11 +94,9 @@ export function RegistrationForm(props: RegistrationFormProps) {
   const vaccine = vaccines.find((v) => String(v.maVacXin) === values.maVacXin);
   const schedules = !vaccine
     ? []
-    : props.mode === "customer"
-      ? props.schedules
-          .filter((s) => s.maVacXin === vaccine.maVacXin && (!now || s.thoiGianTiem.slice(0, 16) > now))
-          .sort((a, b) => a.thoiGianTiem.localeCompare(b.thoiGianTiem))
-      : upcomingSchedulesFor(vaccine.maVacXin, now);
+    : props.schedules
+        .filter((s) => s.maVacXin === vaccine.maVacXin && (!now || s.thoiGianTiem.slice(0, 16) > now))
+        .sort((a, b) => a.thoiGianTiem.localeCompare(b.thoiGianTiem));
   const doses = Number(values.soLuong) || 0;
   const total = vaccine?.giaBan != null ? vaccine.giaBan * doses : null;
 
@@ -114,7 +111,7 @@ export function RegistrationForm(props: RegistrationFormProps) {
     };
     const result = isCustomer
       ? await createMyRegistrationAction(request)
-      : await mockCreateRegistration({ ...request, maNguoiDung: Number(values.maNguoiDung) }, existing);
+      : await createRegistrationAction({ ...request, maNguoiDung: Number(values.maNguoiDung) });
     setSubmitting(false);
     if (result.ok) {
       setCreated(result.data);

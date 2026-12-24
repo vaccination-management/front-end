@@ -3,14 +3,14 @@ import Link from "next/link";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { RegistrationList } from "@/components/registrations/registration-list";
-import { mockVaccines } from "@/lib/mock-data";
-import { mockRegistrations } from "@/lib/registrations";
+import { getRegistrations, getVaccines } from "@/lib/api/staff-schedules";
 
 export const metadata: Metadata = {
   title: "Đăng ký tiêm",
 };
 
-export default function RegistrationsPage() {
+export default async function RegistrationsPage() {
+  const [registrations, vaccines] = await Promise.all([getRegistrations(), getVaccines()]);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -23,7 +23,7 @@ export default function RegistrationsPage() {
           </Link>
         }
       />
-      <RegistrationList registrations={mockRegistrations} vaccines={mockVaccines} />
+      <RegistrationList registrations={registrations} vaccines={vaccines} />
     </div>
   );
 }

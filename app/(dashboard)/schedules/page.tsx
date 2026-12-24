@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { ScheduleList } from "@/components/schedules/schedule-list";
-import { mockSchedules, mockVaccines } from "@/lib/mock-data";
+import { getSchedules, getVaccines } from "@/lib/api/staff-schedules";
 import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 export default async function SchedulesPage() {
   const account = await requireStaff();
   const canManage = account.tenVaiTro === "ADMIN";
+  const [schedules, vaccines] = await Promise.all([getSchedules(), getVaccines()]);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -27,7 +28,7 @@ export default async function SchedulesPage() {
           )
         }
       />
-      <ScheduleList schedules={mockSchedules} vaccines={mockVaccines} canManage={canManage} />
+      <ScheduleList schedules={schedules} vaccines={vaccines} canManage={canManage} />
     </div>
   );
 }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
 import { CustomerRegistrationForm } from "@/components/registrations/customer-registration-form";
-import { getMyRegistrations, getUpcomingSchedules, getVaccines } from "@/lib/api/customer";
+import { getUpcomingSchedules, getVaccines } from "@/lib/api/customer";
 
 export const metadata: Metadata = {
   title: "Đăng ký tiêm",
@@ -19,11 +19,7 @@ function FormFallback() {
 }
 
 export default async function CustomerNewRegistrationPage() {
-  const [vaccines, schedules, existing] = await Promise.all([
-    getVaccines(),
-    getUpcomingSchedules(),
-    getMyRegistrations(),
-  ]);
+  const [vaccines, schedules] = await Promise.all([getVaccines(), getUpcomingSchedules()]);
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <Link
@@ -43,7 +39,6 @@ export default async function CustomerNewRegistrationPage() {
         <CustomerRegistrationForm
           vaccines={vaccines}
           schedules={schedules}
-          existing={existing}
         />
       </Suspense>
     </div>

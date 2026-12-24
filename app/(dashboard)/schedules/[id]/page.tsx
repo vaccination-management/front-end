@@ -10,16 +10,12 @@ import {
 } from "@/components/schedules/schedule-registrations";
 import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatTime } from "@/lib/format";
-import { mockScheduleRegistrations, mockSchedules } from "@/lib/mock-data";
+import { getSchedule, getScheduleRegistrations } from "@/lib/api/staff-schedules";
 import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Chi tiết lịch tiêm",
 };
-
-export function generateStaticParams() {
-  return mockSchedules.map((s) => ({ id: String(s.maLichTiem) }));
-}
 
 function InfoItem({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
   return (
@@ -38,10 +34,11 @@ function InfoItem({ icon, label, children }: { icon: IconName; label: string; ch
 export default async function ScheduleDetailPage({ params }: PageProps<"/schedules/[id]">) {
   const account = await requireStaff();
   const { id } = await params;
-  const schedule = mockSchedules.find((s) => String(s.maLichTiem) === id);
+  const schedule = await getSchedule(id);
   if (!schedule) notFound();
 
-  const registrations = mockScheduleRegistrations[schedule.maLichTiem] ?? [];
+  const canViewRegistrations = ["ADMIN", "NV_Y_TE"].includes(account.tenVaiTro);
+  const registrations = canViewRegistrations ? await getScheduleRegistrations(schedule.maLichTiem) : [];
   const canManage = account.tenVaiTro === "ADMIN";
   const total = schedule.soLuongDuKien ?? 0;
   const percent = total > 0 ? Math.min(100, Math.round((schedule.soChoDaDangKy / total) * 100)) : 0;
@@ -110,10 +107,19 @@ export default async function ScheduleDetailPage({ params }: PageProps<"/schedul
       </Card>
 
       <Card title="Danh sách người đăng ký" description="Sắp xếp theo thời điểm đăng ký">
-        <div className="border-b border-slate-100 px-5 py-3">
-          <RegistrationStatusSummary registrations={registrations} />
-        </div>
-        <ScheduleRegistrationsTable registrations={registrations} />
+        {canViewRegistrations ? (
+          <>
+            <div className="border-b border-slate-100 px-5 py-3">
+              <RegistrationStatusSummary registrations={registrations} />
+            </div>
+            <ScheduleRegistrationsTable registrations={registrations} />
+          </>
+        ) : (
+          <p className="px-5 py-8 text-center text-sm text-slate-500">
+            Chỉ quản trị viên và nhân viên y tế được xem danh sách người đăng ký theo lịch. Xem đăng ký tại mục Đăng ký
+            tiêm.
+          </p>
+        )}
       </Card>
     </div>
   );
