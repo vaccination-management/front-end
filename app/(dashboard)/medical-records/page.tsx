@@ -3,13 +3,13 @@ import Link from "next/link";
 import { PageHeader, primaryLinkClass } from "@/components/dashboard/page-header";
 import { Icon } from "@/components/icon";
 import { RecordSearch } from "@/components/medical/record-search";
-import { mockMedicalRecords } from "@/lib/mock-medical";
+import { getMedicalRecords } from "@/lib/api/staff-medical";
 
 export const metadata: Metadata = {
   title: "Hồ sơ bệnh án",
 };
 
-export default function MedicalRecordsPage() {
+export default async function MedicalRecordsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
@@ -22,7 +22,7 @@ export default function MedicalRecordsPage() {
           </Link>
         }
       />
-      <RecordSearch records={mockMedicalRecords} />
+      <RecordSearch records={await getMedicalRecords()} />
     </div>
   );
 }

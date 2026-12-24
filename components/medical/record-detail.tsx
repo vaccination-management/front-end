@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSuccess } from "@/components/ui/form-field";
 import { formatAge, formatDate, formatDateTime, GENDER_LABELS, RECORD_TYPE } from "@/lib/format";
-import { computeNextDoses, mockDeleteVaccinationHistory } from "@/lib/mock-medical";
+import { deleteVaccinationHistoryAction } from "@/lib/api/staff-medical-actions";
+import { computeNextDoses } from "@/lib/mock-medical";
 import type { HoSoBenhAnResponse, LichSuTiemKeDonResponse, LoaiBanGhi, NguoiDungResponse } from "@/lib/types";
 import { useNowIsoDateTime, useTodayIso } from "@/lib/use-today";
 
@@ -70,7 +71,7 @@ export function RecordDetail({ record, patient, histories: initialHistories, can
     if (!pendingDelete) return;
     setDeleting(true);
     setDeleteError(null);
-    const result = await mockDeleteVaccinationHistory(pendingDelete);
+    const result = await deleteVaccinationHistoryAction(pendingDelete);
     setDeleting(false);
     if (!result.ok) {
       setDeleteError(result.error.message);

@@ -14,7 +14,7 @@ import {
   TextField,
 } from "@/components/ui/form-field";
 import { formatCurrency, formatDateTime } from "@/lib/format";
-import { mockPrescribeVaccine } from "@/lib/mock-medical";
+import { prescribeVaccineAction } from "@/lib/api/staff-medical-actions";
 import type { HoSoBenhAnResponse, LichSuTiemKeDonResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useNowIsoDateTime } from "@/lib/use-today";
@@ -65,7 +65,7 @@ export function PrescriptionForm({ record, vaccines }: { record: HoSoBenhAnRespo
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockPrescribeVaccine(record, {
+    const result = await prescribeVaccineAction(record, {
       maVacXin: Number(values.maVacXin),
       thoiGianTiemTiepTheo: `${values.thoiGianTiemTiepTheo}:00`,
       lieuLuong: values.lieuLuong.trim() || null,

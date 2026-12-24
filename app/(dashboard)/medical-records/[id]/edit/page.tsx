@@ -2,19 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { RecordEditForm } from "@/components/medical/record-edit-form";
-import { findMedicalRecord, medicalRecordParams } from "@/lib/medical-lookup";
+import { getRecordBundle } from "@/lib/api/staff-medical";
 
 export const metadata: Metadata = {
   title: "Cập nhật hồ sơ bệnh án",
 };
 
-export function generateStaticParams() {
-  return medicalRecordParams();
-}
-
 export default async function EditMedicalRecordPage({ params }: PageProps<"/medical-records/[id]/edit">) {
   const { id } = await params;
-  const data = findMedicalRecord(id);
+  const data = await getRecordBundle(id);
   if (!data) notFound();
 
   return (
