@@ -2,8 +2,26 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { Icon } from "@/components/icon";
 import { siteConfig } from "@/lib/site";
+import type { TaiKhoanChiTietResponse } from "@/lib/types";
 
-const columns = [
+const guestLinks = [
+  { label: "Đăng nhập", href: "/login" },
+  { label: "Đăng ký tài khoản", href: "/register" },
+  { label: "Quên mật khẩu", href: "/forgot-password" },
+];
+
+const customerLinks = [
+  { label: "Hồ sơ cá nhân", href: "/profile" },
+  { label: "Lịch hẹn tiêm", href: "/my-registrations" },
+  { label: "Giao dịch & biên lai", href: "/my-transactions" },
+];
+
+const staffLinks = [
+  { label: "Trang quản trị", href: "/dashboard" },
+  { label: "Hồ sơ của tôi", href: "/dashboard/profile" },
+];
+
+const serviceColumn = [
   {
     title: "Dịch vụ",
     links: [
@@ -14,17 +32,16 @@ const columns = [
       { label: "Góp ý cho trung tâm", href: "/my-feedback" },
     ],
   },
-  {
-    title: "Tài khoản",
-    links: [
-      { label: "Đăng nhập", href: "/login" },
-      { label: "Đăng ký tài khoản", href: "/register" },
-      { label: "Quên mật khẩu", href: "/forgot-password" },
-    ],
-  },
 ];
 
-export function SiteFooter() {
+interface SiteFooterProps {
+  /** Signed-in account; the account column then links to that person's own pages instead of login. */
+  account?: Pick<TaiKhoanChiTietResponse, "tenVaiTro"> | null;
+}
+
+export function SiteFooter({ account = null }: SiteFooterProps) {
+  const accountLinks = !account ? guestLinks : account.tenVaiTro === "NGUOI_DUNG" ? customerLinks : staffLinks;
+  const columns = [...serviceColumn, { title: "Tài khoản", links: accountLinks }];
   return (
     <footer className="bg-teal-950 text-teal-100">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">

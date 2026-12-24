@@ -25,13 +25,18 @@ interface ColumnChartProps {
   series: ChartSeries[];
   formatValue: (value: number) => string;
   formatAxis: (value: number) => string;
+  /** Whole-number data (counts): ticks land on integers. */
+  integer?: boolean;
 }
 
-export function ColumnChart({ caption, groups, series, formatValue, formatAxis }: ColumnChartProps) {
+export function ColumnChart({ caption, groups, series, formatValue, formatAxis, integer = false }: ColumnChartProps) {
   const max = Math.max(0, ...series.flatMap((s) => s.values));
-  const ceiling = niceCeiling(max);
+  // Ticks sit at quarters of the ceiling, so whole-number data needs a ceiling divisible by 4.
+  const ceiling = integer ? 4 * niceCeiling(Math.ceil(max / 4)) : niceCeiling(max);
   const ticks = [ceiling, (ceiling * 3) / 4, ceiling / 2, ceiling / 4, 0];
+  // About 12 axis labels on wide screens, 5 on phones, so short dates never run together.
   const labelEvery = Math.max(1, Math.ceil(groups.length / 12));
+  const labelEveryNarrow = Math.max(1, Math.ceil(groups.length / 5));
 
   return (
     <div className="px-5 pb-5 pt-4">
@@ -72,7 +77,8 @@ export function ColumnChart({ caption, groups, series, formatValue, formatAxis }
                   ))}
                 </div>
                 <span className="mt-2 h-4 whitespace-nowrap text-xs text-slate-500">
-                  {i % labelEvery === 0 ? g.shortLabel : ""}
+                  <span className="sm:hidden">{i % labelEveryNarrow === 0 ? g.shortLabel : ""}</span>
+                  <span className="hidden sm:inline">{i % labelEvery === 0 ? g.shortLabel : ""}</span>
                 </span>
                 <div
                   className={`pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs text-white shadow-lg group-hover:block ${

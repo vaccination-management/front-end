@@ -10,7 +10,7 @@ async function CustomerArea({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-1 flex-col">
       <SiteHeader account={account} />
       <main className="flex-1">{children}</main>
-      <SiteFooter />
+      <SiteFooter account={account} />
     </div>
   );
 }
