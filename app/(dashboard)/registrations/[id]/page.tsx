@@ -2,19 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { RegistrationDetail } from "@/components/registrations/registration-detail";
-import { mockRegistrations } from "@/lib/registrations";
+import { getRegistration, getUpcomingSchedules } from "@/lib/api/staff-schedules";
 
 export const metadata: Metadata = {
   title: "Chi tiết đăng ký tiêm",
 };
 
-export function generateStaticParams() {
-  return mockRegistrations.map((r) => ({ id: String(r.maDangKy) }));
-}
-
 export default async function RegistrationDetailPage({ params }: PageProps<"/registrations/[id]">) {
   const { id } = await params;
-  const registration = mockRegistrations.find((r) => String(r.maDangKy) === id);
+  const [registration, schedules] = await Promise.all([getRegistration(id), getUpcomingSchedules()]);
   if (!registration) notFound();
 
   return (
@@ -25,7 +21,7 @@ export default async function RegistrationDetailPage({ params }: PageProps<"/reg
         backHref="/registrations"
         backLabel="Quay lại danh sách đăng ký"
       />
-      <RegistrationDetail registration={registration} />
+      <RegistrationDetail registration={registration} schedules={schedules} />
     </div>
   );
 }

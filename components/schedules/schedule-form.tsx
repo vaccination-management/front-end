@@ -16,7 +16,7 @@ import {
   TextField,
 } from "@/components/ui/form-field";
 import { formatCurrency, formatDateTime } from "@/lib/format";
-import { mockSaveSchedule } from "@/lib/mock-api";
+import { saveScheduleAction } from "@/lib/api/staff-schedules-actions";
 import type { LichTiemChungRequest, LichTiemChungResponse, NhanVienResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useNowIsoDateTime } from "@/lib/use-today";
@@ -112,7 +112,7 @@ export function ScheduleForm({ schedule, vaccines, medicalStaff }: ScheduleFormP
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockSaveSchedule(toRequest(values), schedule);
+    const result = await saveScheduleAction(toRequest(values), schedule);
     setSubmitting(false);
     if (result.ok) {
       setSaved(result.data);

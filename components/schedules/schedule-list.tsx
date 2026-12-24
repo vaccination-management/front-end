@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSuccess, ResetFiltersButton, SelectField, TextField } from "@/components/ui/form-field";
 import { formatCurrency, formatDate, formatTime } from "@/lib/format";
-import { mockDeleteSchedule } from "@/lib/mock-api";
+import { deleteScheduleAction } from "@/lib/api/staff-schedules-actions";
 import type { LichTiemChungResponse, VacXinResponse } from "@/lib/types";
 import { useDefaultToday, useTodayIso } from "@/lib/use-today";
 
@@ -91,7 +91,7 @@ export function ScheduleList({ schedules: initialSchedules, vaccines, canManage 
     if (!pendingDelete) return;
     setDeleting(true);
     setDeleteError(null);
-    const result = await mockDeleteSchedule(pendingDelete);
+    const result = await deleteScheduleAction(pendingDelete);
     setDeleting(false);
     if (!result.ok) {
       setDeleteError(result.error.message);

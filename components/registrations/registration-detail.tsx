@@ -10,15 +10,14 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormAlert, FormSuccess, SelectField } from "@/components/ui/form-field";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import {
-  isActive,
-  mockCancelRegistration,
-  mockConfirmRegistration,
-  mockMarkNoShow,
-  mockRescheduleRegistration,
-  upcomingSchedulesFor,
-} from "@/lib/registrations";
-import type { ApiResult } from "@/lib/mock-api";
-import type { DangKyTiemResponse } from "@/lib/types";
+  cancelRegistrationAction,
+  confirmRegistrationAction,
+  markNoShowAction,
+  rescheduleRegistrationAction,
+} from "@/lib/api/staff-schedules-actions";
+import type { ApiResult } from "@/lib/api/server";
+import { isActive } from "@/lib/registrations";
+import type { DangKyTiemResponse, LichTiemChungResponse } from "@/lib/types";
 import { useNowIsoDateTime } from "@/lib/use-today";
 
 function Info({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
@@ -40,7 +39,12 @@ type Dialog = "cancel" | "reschedule" | "no-show" | null;
 const actionButton =
   "inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50";
 
-export function RegistrationDetail({ registration: initial }: { registration: DangKyTiemResponse }) {
+interface RegistrationDetailProps {
+  registration: DangKyTiemResponse;
+  schedules: LichTiemChungResponse[];
+}
+
+export function RegistrationDetail({ registration: initial, schedules }: RegistrationDetailProps) {
   const [reg, setReg] = useState(initial);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [busy, setBusy] = useState(false);
@@ -52,7 +56,9 @@ export function RegistrationDetail({ registration: initial }: { registration: Da
 
   const active = isActive(reg);
   const sessionPassed = !!reg.thoiGianTiem && !!now && reg.thoiGianTiem.slice(0, 16) <= now;
-  const scheduleOptions = upcomingSchedulesFor(reg.maVacXin, now).filter((s) => s.maLichTiem !== reg.maLichTiem);
+  const scheduleOptions = schedules.filter(
+    (s) => s.maVacXin === reg.maVacXin && s.maLichTiem !== reg.maLichTiem && (!now || s.thoiGianTiem.slice(0, 16) > now),
+  );
 
   const closeDialog = useCallback(() => {
     setDialog(null);
@@ -83,7 +89,7 @@ export function RegistrationDetail({ registration: initial }: { registration: Da
       return;
     }
     run(
-      () => mockRescheduleRegistration(reg, { maLichTiem: Number(newScheduleId) }),
+      () => rescheduleRegistrationAction(reg, { maLichTiem: Number(newScheduleId) }),
       "Đã đổi sang đợt tiêm mới. Đăng ký cần được xác nhận lại.",
       true,
     );
@@ -105,7 +111,7 @@ export function RegistrationDetail({ registration: initial }: { registration: Da
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => run(() => mockConfirmRegistration(reg), "Đã xác nhận đăng ký.", false)}
+                onClick={() => run(() => confirmRegistrationAction(reg), "Đã xác nhận đăng ký.", false)}
                 className={`${actionButton} border-teal-700 bg-teal-700 text-white hover:bg-teal-800`}
               >
                 <Icon name="checkCircle" className="size-4" />
@@ -208,7 +214,7 @@ export function RegistrationDetail({ registration: initial }: { registration: Da
         confirmLabel="Hủy đăng ký"
         loading={busy}
         error={dialogError}
-        onConfirm={() => run(() => mockCancelRegistration(reg), "Đã hủy đăng ký.", true)}
+        onConfirm={() => run(() => cancelRegistrationAction(reg), "Đã hủy đăng ký.", true)}
         onClose={closeDialog}
       >
         Đăng ký #{reg.maDangKy} ({reg.tenVacXin}) của {reg.tenNguoiDung} sẽ bị hủy và trả lại chỗ trong đợt tiêm.
@@ -221,7 +227,7 @@ export function RegistrationDetail({ registration: initial }: { registration: Da
         tone="primary"
         loading={busy}
         error={dialogError}
-        onConfirm={() => run(() => mockMarkNoShow(reg), "Đã đánh dấu khách vắng mặt.", true)}
+        onConfirm={() => run(() => markNoShowAction(reg), "Đã đánh dấu khách vắng mặt.", true)}
         onClose={closeDialog}
       >
         Khách {reg.tenNguoiDung} không đến tiêm vào {formatDateTime(reg.thoiGianTiem)}.

@@ -15,8 +15,8 @@ import {
 } from "@/components/ui/form-field";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { REGISTRATION_MESSAGES } from "@/lib/registration-rules";
-import { mockCompleteRegistration, usableLotsFor } from "@/lib/registrations";
-import type { DangKyTiemResponse, VacXinResponse } from "@/lib/types";
+import { completeRegistrationAction } from "@/lib/api/staff-schedules-actions";
+import type { DangKyTiemResponse, KhoVacXinResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useNowIsoDateTime } from "@/lib/use-today";
 import { fieldRules, LIMITS, MESSAGES, rules, type Schema } from "@/lib/validation";
@@ -31,11 +31,11 @@ interface CompleteValues {
 interface CompleteFormProps {
   registration: DangKyTiemResponse;
   vaccine: VacXinResponse | null;
+  lots: KhoVacXinResponse[];
 }
 
-export function CompleteForm({ registration, vaccine }: CompleteFormProps) {
+export function CompleteForm({ registration, vaccine, lots }: CompleteFormProps) {
   const backHref = `/registrations/${registration.maDangKy}`;
-  const lots = usableLotsFor(registration);
   const mustPickLot = lots.length > 1;
   const schema: Schema<CompleteValues> = {
     maLoKho: mustPickLot ? [rules.required<CompleteValues>(REGISTRATION_MESSAGES.lotRequired)] : [],
@@ -57,7 +57,7 @@ export function CompleteForm({ registration, vaccine }: CompleteFormProps) {
     event.preventDefault();
     if (!form.validate()) return;
     setSubmitting(true);
-    const result = await mockCompleteRegistration(registration, {
+    const result = await completeRegistrationAction(registration, {
       maLoKho: values.maLoKho ? Number(values.maLoKho) : null,
       lieuLuong: values.lieuLuong.trim() || null,
       phanUngSauTiem: values.phanUngSauTiem.trim() || null,

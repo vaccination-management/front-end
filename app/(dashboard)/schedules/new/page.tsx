@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ScheduleForm } from "@/components/schedules/schedule-form";
-import { mockEmployees, mockVaccines } from "@/lib/mock-data";
+import { getActiveMedicalStaff, getVaccines } from "@/lib/api/staff-schedules";
+import { redirect } from "next/navigation";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Tạo lịch tiêm",
 };
 
-export default function NewSchedulePage() {
-  const medicalStaff = mockEmployees.filter((e) => e.tenVaiTro === "NV_Y_TE" && e.trangThai === "HOAT_DONG");
+export default async function NewSchedulePage() {
+  const account = await requireStaff();
+  if (account.tenVaiTro !== "ADMIN") redirect("/schedules");
+  const [vaccines, medicalStaff] = await Promise.all([getVaccines(), getActiveMedicalStaff()]);
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
@@ -17,7 +21,7 @@ export default function NewSchedulePage() {
         backHref="/schedules"
         backLabel="Quay lại danh sách lịch tiêm"
       />
-      <ScheduleForm schedule={null} vaccines={mockVaccines} medicalStaff={medicalStaff} />
+      <ScheduleForm schedule={null} vaccines={vaccines} medicalStaff={medicalStaff} />
     </div>
   );
 }
