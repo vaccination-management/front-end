@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { formatCurrency, formatDate, formatDateTime, LOT_STATUS, RECEIPT_TYPE } from "@/lib/format";
 import type { LoaiPhieu, PhieuNhapXuatKhoResponse, TinhTrangLoKho } from "@/lib/types";
@@ -46,6 +47,15 @@ export function ReceiptSummary({ receipt }: { receipt: PhieuNhapXuatKhoResponse 
           </div>
         ))}
       </dl>
+      <div className="border-t border-slate-100 px-4 py-3 text-right">
+        <Link
+          href={`/inventory/receipts/${receipt.maPhieuKho}`}
+          className="inline-flex items-center gap-1 text-sm font-semibold text-teal-700 hover:text-teal-800"
+        >
+          Xem và in phiếu
+          <Icon name="chevronRight" className="size-4" />
+        </Link>
+      </div>
     </div>
   );
 }

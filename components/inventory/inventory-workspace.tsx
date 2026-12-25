@@ -26,6 +26,8 @@ interface InventoryWorkspaceProps {
   canMoveStock: boolean;
   canEditLots: boolean;
   canDeleteLots: boolean;
+  /** Tab shown first, e.g. "history" when coming back from a receipt. */
+  initialTab?: "overview" | "history";
 }
 
 export function InventoryWorkspace({
@@ -35,9 +37,10 @@ export function InventoryWorkspace({
   canMoveStock,
   canEditLots,
   canDeleteLots,
+  initialTab = "overview",
 }: InventoryWorkspaceProps) {
   const visibleTabs = canMoveStock ? tabs : tabs.filter((t) => t.id !== "import" && t.id !== "export");
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [editingLot, setEditingLot] = useState<KhoVacXinResponse | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [lots, setLots] = useState(initialLots);

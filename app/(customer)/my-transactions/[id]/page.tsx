@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icon";
-import { PrintButton } from "@/components/my-transactions/print-button";
+import { PrintButton } from "@/components/ui/print-button";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/format";
 import { getMyTransactions } from "@/lib/api/customer";
 import { siteConfig } from "@/lib/site";
@@ -30,7 +30,7 @@ export default async function MyTransactionPage({ params }: PageProps<"/my-trans
           </Link>
           <h1 className="text-2xl font-bold text-slate-900">Biên lai {t.maHoaDon}</h1>
         </div>
-        <PrintButton />
+        <PrintButton targetId="bien-lai" label="In biên lai" />
       </div>
 
       <section id="bien-lai" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">

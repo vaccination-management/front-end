@@ -8,9 +8,10 @@ export const metadata: Metadata = {
   title: "Quản lý kho",
 };
 
-export default async function InventoryPage() {
+export default async function InventoryPage({ searchParams }: PageProps<"/inventory">) {
   const account = await requireStaff();
   const role = account.tenVaiTro;
+  const { tab } = await searchParams;
   const [lots, receipts, vaccines] = await Promise.all([getLots(), getReceipts(), getVaccines()]);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -25,6 +26,7 @@ export default async function InventoryPage() {
         canMoveStock={role === "ADMIN" || role === "NV_KHO"}
         canEditLots={role === "ADMIN" || role === "NV_KHO"}
         canDeleteLots={role === "ADMIN"}
+        initialTab={tab === "history" ? "history" : "overview"}
       />
     </div>
   );
