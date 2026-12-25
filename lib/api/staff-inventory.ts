@@ -25,3 +25,8 @@ export const getSupplierTransactions = async (maNhaCungCap?: number) =>
 
 export const getSupplierTransaction = (id: string) =>
   isId(id) ? apiGetOrNull<GiaoDichNhaCungCapResponse>(`/supplier-transactions/${id}`) : Promise.resolve(null);
+
+export const getReceipt = (id: string) =>
+  isId(id) ? apiGetOrNull<PhieuNhapXuatKhoResponse>(`/stock-receipts/${id}`) : Promise.resolve(null);
+
+export const getLot = (id: number) => apiGetOrNull<KhoVacXinResponse>(`/inventory-lots/${id}`);

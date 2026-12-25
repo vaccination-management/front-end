@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { Icon } from "@/components/icon";
 import {
@@ -12,7 +13,6 @@ import {
 import { formatCurrency, formatDateTime, formatNumber, RECEIPT_TYPE } from "@/lib/format";
 import type { LoaiPhieu, PhieuNhapXuatKhoResponse } from "@/lib/types";
 import { useDefaultToday, useTodayIso } from "@/lib/use-today";
-import { ReceiptDetailDialog } from "./receipt-detail-dialog";
 import { ReceiptTypeBadge } from "./stock-badges";
 
 interface Filters {
@@ -23,8 +23,6 @@ interface Filters {
 
 export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoResponse[] }) {
   const [filters, setFilters] = useState<Filters>({ loaiPhieu: "", tuNgay: "", denNgay: "" });
-  const [selected, setSelected] = useState<PhieuNhapXuatKhoResponse | null>(null);
-  const closeDetail = useCallback(() => setSelected(null), []);
   const today = useTodayIso();
   const setFilter = useCallback(
     <K extends keyof Filters>(field: K, value: Filters[K]) => setFilters((prev) => ({ ...prev, [field]: value })),
@@ -111,7 +109,7 @@ export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoRespons
                 <th className="px-3 py-3 text-right font-semibold">Số lượng</th>
                 <th className="px-3 py-3 text-right font-semibold">Đơn giá</th>
                 <th className="px-3 py-3 text-right font-semibold">Thành tiền</th>
-                <th className="px-3 py-3 text-right font-semibold">Tồn sau phiếu</th>
+                <th className="px-3 py-3 text-right font-semibold">Tồn lô hiện tại</th>
                 <th className="px-3 py-3 font-semibold">Người thực hiện</th>
                 <th className="px-5 py-3 text-right font-semibold">Thao tác</th>
               </tr>
@@ -119,7 +117,11 @@ export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoRespons
             <tbody className="divide-y divide-slate-100">
               {visible.map((r) => (
                 <tr key={r.maPhieuKho} className="transition hover:bg-slate-50/70">
-                  <td className="px-5 py-3 font-medium tabular-nums text-slate-900">PK-{r.maPhieuKho}</td>
+                  <td className="px-5 py-3 font-medium tabular-nums">
+                    <Link href={`/inventory/receipts/${r.maPhieuKho}`} className="text-slate-900 hover:text-teal-700">
+                      PK-{r.maPhieuKho}
+                    </Link>
+                  </td>
                   <td className="px-3 py-3">
                     <ReceiptTypeBadge type={r.loaiPhieu} />
                   </td>
@@ -143,15 +145,14 @@ export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoRespons
                   <td className="px-3 py-3 text-right tabular-nums text-slate-700">{formatNumber(r.soLuongTonHienTai)}</td>
                   <td className="px-3 py-3 text-slate-700">{r.tenNhanVien ?? "—"}</td>
                   <td className="px-5 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setSelected(r)}
+                    <Link
+                      href={`/inventory/receipts/${r.maPhieuKho}`}
                       className="inline-flex size-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
-                      title="Xem chi tiết phiếu"
+                      title="Xem và in phiếu"
                     >
                       <Icon name="eye" className="size-4" />
-                      <span className="sr-only">Xem chi tiết phiếu PK-{r.maPhieuKho}</span>
-                    </button>
+                      <span className="sr-only">Xem và in phiếu PK-{r.maPhieuKho}</span>
+                    </Link>
                   </td>
                 </tr>
               ))}
@@ -169,7 +170,6 @@ export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoRespons
         )}
       </section>
 
-      <ReceiptDetailDialog receipt={selected} onClose={closeDetail} />
     </div>
   );
 }
