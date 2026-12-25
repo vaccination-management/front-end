@@ -12,7 +12,7 @@ Dữ liệu lấy từ backend Spring Boot (`vaccination-management-backend`) qu
 
 - [Next.js](https://nextjs.org) 16 (App Router, Cache Components, `proxy.ts`), React 19, TypeScript
 - Tailwind CSS 4
-- Vitest cho unit test
+- Vitest cho unit test, Playwright cho test giao diện từ đầu đến cuối
 
 > Next.js 16 có nhiều thay đổi so với các bản trước. Trước khi sửa code, đọc hướng dẫn trong `node_modules/next/dist/docs/` (xem `AGENTS.md`).
 
@@ -46,6 +46,7 @@ Mở <http://localhost:3000>.
 | `npm run start` | Chạy bản đã build |
 | `npm run lint` | ESLint |
 | `npm test` | Chạy unit test một lần (`npm run test:watch` để chạy liên tục) |
+| `npm run test:e2e` | Chạy test giao diện từ đầu đến cuối bằng Playwright (cần frontend và backend đang chạy) |
 
 ## Cách hoạt động
 
@@ -100,6 +101,8 @@ proxy.ts         làm mới token và chặn route
 
 ## Kiểm thử
 
+### Unit test
+
 Unit test nằm cạnh code (`*.test.ts`) và chạy bằng `npm test`. Hiện có test cho:
 
 - quy tắc kiểm tra form ([lib/validation.ts](lib/validation.ts)),
@@ -108,3 +111,20 @@ Unit test nằm cạnh code (`*.test.ts`) và chạy bằng `npm test`. Hiện c
 - đọc tham số URL và phân trang ([lib/api/paging.ts](lib/api/paging.ts)),
 - tính mũi tiêm tiếp theo ([lib/next-doses.ts](lib/next-doses.ts)),
 - định dạng số, tiền và ngày giờ ([lib/format.ts](lib/format.ts)).
+
+### Test giao diện từ đầu đến cuối (e2e)
+
+Thư mục `e2e/` chứa các kịch bản Playwright chạy trên Chrome thật, đi qua đúng luồng người dùng:
+
+- trang công khai, danh mục vắc xin, chuyển về đăng nhập khi mở trang cần đăng nhập;
+- đăng nhập sai và đúng, quay lại đúng trang sau đăng nhập, cookie `httpOnly`, đăng xuất;
+- phân quyền: nhân viên kho, nhân viên tài chính, khách hàng chỉ vào được trang của mình;
+- phân trang và bộ lọc trên URL, thêm rồi xóa một giao dịch nhà cung cấp, mở và in phiếu kho;
+- hồ sơ khách hàng, in biên lai, kiểm tra form báo phản ứng sau tiêm.
+
+Cách chạy:
+
+1. Chạy backend và frontend (`npm run dev`, hoặc `npm run build && npm run start`).
+2. `npm run test:e2e`. Test dùng Chrome đã cài trên máy, không cần tải trình duyệt riêng.
+
+Test đăng nhập bằng các tài khoản trong dữ liệu mẫu (`admin`, `nv.minh`, `nv.tuan`, `binh.tran`). Với database khác, đặt biến môi trường `E2E_PASSWORD`, `E2E_ADMIN_USER`, `E2E_WAREHOUSE_USER`, `E2E_FINANCE_USER`, `E2E_CUSTOMER_USER`; đổi địa chỉ app bằng `E2E_BASE_URL`. Test giao dịch nhà cung cấp tự tạo một hóa đơn `E2E-…` rồi xóa nó, nên chỉ chạy trên database thử nghiệm.
