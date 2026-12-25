@@ -84,6 +84,6 @@ export const supplierTransactionRules = {
   quantity: <T>(): Rule<T>[] => [rules.required<T>(M.quantityRequired), rules.positiveInteger<T>(M.quantityPositive)],
   total: <T>(): Rule<T>[] => [
     rules.required<T>(M.totalRequired),
-    rules.pattern<T>(new RegExp(`^\d{1,${SUPPLIER_TRANSACTION_LIMITS.totalDigits}}$`), M.totalInvalid),
+    rules.pattern<T>(new RegExp(String.raw`^\d{1,${SUPPLIER_TRANSACTION_LIMITS.totalDigits}}$`), M.totalInvalid),
   ],
 };

@@ -15,6 +15,8 @@ import type { LoaiPhieu, PhieuNhapXuatKhoResponse } from "@/lib/types";
 import { useDefaultToday, useTodayIso } from "@/lib/use-today";
 import { ReceiptTypeBadge } from "./stock-badges";
 
+const HISTORY_DAYS = 30;
+
 interface Filters {
   loaiPhieu: LoaiPhieu | "";
   tuNgay: string;
@@ -24,16 +26,18 @@ interface Filters {
 export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoResponse[] }) {
   const [filters, setFilters] = useState<Filters>({ loaiPhieu: "", tuNgay: "", denNgay: "" });
   const today = useTodayIso();
+  // The history opens on the last 30 days (today included), so recent receipts show without changing dates.
+  const monthAgo = useTodayIso(-(HISTORY_DAYS - 1));
   const setFilter = useCallback(
     <K extends keyof Filters>(field: K, value: Filters[K]) => setFilters((prev) => ({ ...prev, [field]: value })),
     [],
   );
   const applyFrom = useCallback((value: string) => setFilter("tuNgay", value), [setFilter]);
   const applyTo = useCallback((value: string) => setFilter("denNgay", value), [setFilter]);
-  useDefaultToday(filters.tuNgay, applyFrom);
+  useDefaultToday(filters.tuNgay, applyFrom, "date", -(HISTORY_DAYS - 1));
   useDefaultToday(filters.denNgay, applyTo);
 
-  const defaults: Filters = { loaiPhieu: "", tuNgay: today ?? "", denNgay: today ?? "" };
+  const defaults: Filters = { loaiPhieu: "", tuNgay: monthAgo ?? "", denNgay: today ?? "" };
   const isDefault = (Object.keys(defaults) as (keyof Filters)[]).every((k) => filters[k] === defaults[k]);
 
   const visible = useMemo(
@@ -101,7 +105,7 @@ export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoRespons
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1040px] text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/60 text-xs uppercase tracking-wide text-slate-500">
+              <tr className="whitespace-nowrap border-b border-slate-100 bg-slate-50/60 text-xs uppercase tracking-wide text-slate-500">
                 <th className="px-5 py-3 font-semibold">Mã phiếu</th>
                 <th className="px-3 py-3 font-semibold">Loại</th>
                 <th className="px-3 py-3 font-semibold">Thời gian</th>
@@ -117,7 +121,7 @@ export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoRespons
             <tbody className="divide-y divide-slate-100">
               {visible.map((r) => (
                 <tr key={r.maPhieuKho} className="transition hover:bg-slate-50/70">
-                  <td className="px-5 py-3 font-medium tabular-nums">
+                  <td className="whitespace-nowrap px-5 py-3 font-medium tabular-nums">
                     <Link href={`/inventory/receipts/${r.maPhieuKho}`} className="text-slate-900 hover:text-teal-700">
                       PK-{r.maPhieuKho}
                     </Link>
@@ -128,7 +132,7 @@ export function ReceiptHistory({ receipts }: { receipts: PhieuNhapXuatKhoRespons
                   <td className="whitespace-nowrap px-3 py-3 tabular-nums text-slate-700">{formatDateTime(r.ngayThucHien)}</td>
                   <td className="px-3 py-3">
                     <p className="font-medium text-slate-900">{r.tenVacXin}</p>
-                    <p className="text-xs text-slate-500">Lô {r.soLo}</p>
+                    <p className="whitespace-nowrap text-xs text-slate-500">Lô {r.soLo}</p>
                   </td>
                   <td
                     className={`px-3 py-3 text-right font-semibold tabular-nums ${r.loaiPhieu === "NHAP" ? "text-teal-700" : "text-amber-700"}`}

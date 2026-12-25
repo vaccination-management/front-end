@@ -25,9 +25,11 @@ export function useDefaultToday(
   currentValue: string,
   apply: (value: string) => void,
   kind: "date" | "datetime" | "now" = "date",
+  /** For kind "date": days from today, e.g. -29 for the start of the last 30 days. */
+  offsetDays = 0,
 ) {
   const defaultValue = useClientValue(() =>
-    kind === "date" ? isoDateFromToday(0) : kind === "now" ? nowIsoDateTime() : nextHourIsoDateTime(),
+    kind === "date" ? isoDateFromToday(offsetDays) : kind === "now" ? nowIsoDateTime() : nextHourIsoDateTime(),
   );
   const applied = useRef(false);
   useEffect(() => {
