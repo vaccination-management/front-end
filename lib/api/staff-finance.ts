@@ -1,6 +1,6 @@
 import { connection } from "next/server";
-import type { GiaoDichKhachHangResponse } from "@/lib/customer-transactions";
-import type { DangKyTiemResponse, NguoiDungResponse, ThongKeTongQuanResponse } from "@/lib/types";
+import type { GiaoDichKhachHangResponse, KhachHangThuTienResponse } from "@/lib/customer-transactions";
+import type { DangKyTiemResponse, ThongKeTongQuanResponse } from "@/lib/types";
 import type { ThongKeTiemChungResponse } from "@/lib/statistics";
 import { apiCall, apiGet, apiGetAll, apiGetOrNull, type ApiResult } from "./server";
 
@@ -11,9 +11,9 @@ const isId = (id: string) => /^\d+$/.test(id);
 export const getCustomerTransaction = (id: string) =>
   isId(id) ? apiGetOrNull<GiaoDichKhachHangResponse>(`/customer-transactions/${id}`) : Promise.resolve(null);
 
-export const getCustomers = () => apiGetAll<NguoiDungResponse>("/users");
-
-export const getCustomer = (id: number) => apiGetOrNull<NguoiDungResponse>(`/users/${id}`);
+// Not /users: that list is closed to finance staff, who only need to pick the payer.
+export const getPayingCustomers = () =>
+  apiGet<KhachHangThuTienResponse[]>("/customer-transactions/lookups/customers");
 
 export type StatisticsKind = "revenue" | "vaccinations" | "inventory";
 

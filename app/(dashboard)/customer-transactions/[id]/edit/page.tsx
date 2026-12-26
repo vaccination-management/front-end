@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TransactionForm } from "@/components/customer-transactions/transaction-form";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { getCustomers, getCustomerTransaction, getVaccines } from "@/lib/api/staff-finance";
+import { getCustomerTransaction, getPayingCustomers, getVaccines } from "@/lib/api/staff-finance";
 
 export const metadata: Metadata = {
   title: "Sửa giao dịch",
@@ -12,7 +12,7 @@ export default async function EditCustomerTransactionPage({ params }: PageProps<
   const { id } = await params;
   const [transaction, customers, vaccines] = await Promise.all([
     getCustomerTransaction(id),
-    getCustomers(),
+    getPayingCustomers(),
     getVaccines(),
   ]);
   if (!transaction) notFound();
