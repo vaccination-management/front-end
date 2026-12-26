@@ -25,6 +25,7 @@ import type { LichSuTiemKeDonResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useNowIsoDateTime } from "@/lib/use-today";
 import type { Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 type Source = "trung-tam" | "noi-khac";
 
@@ -55,7 +56,7 @@ interface ReactionFormProps {
   reportedCount: Record<number, number>;
 }
 
-export function ReactionForm({ shots, vaccines, reportedCount }: ReactionFormProps) {
+function ReactionFormBody({ shots, vaccines, reportedCount }: ReactionFormProps) {
   const params = useSearchParams();
   const preset = shots.find((s) => String(s.maChiTiet) === params.get("maChiTiet"));
   const form = useForm<ReactionValues>({
@@ -73,6 +74,7 @@ export function ReactionForm({ shots, vaccines, reportedCount }: ReactionFormPro
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState<PhanHoiSauTiemResponse | null>(null);
+  const markSaved = useMarkSaved();
   const now = useNowIsoDateTime();
   const atCenter = values.nguon === "trung-tam";
   const shot = shots.find((s) => String(s.maChiTiet) === values.maChiTiet);
@@ -111,6 +113,7 @@ export function ReactionForm({ shots, vaccines, reportedCount }: ReactionFormPro
       return;
     }
     setSent(result.data);
+    markSaved();
   }
 
   if (sent) {
@@ -300,3 +303,5 @@ export function ReactionForm({ shots, vaccines, reportedCount }: ReactionFormPro
     </form>
   );
 }
+
+export const ReactionForm = withFreshAfterSave(ReactionFormBody);

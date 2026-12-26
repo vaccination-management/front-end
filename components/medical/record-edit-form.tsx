@@ -21,6 +21,7 @@ import type { GioiTinh, HoSoBenhAnResponse, NguoiDungResponse } from "@/lib/type
 import { useForm } from "@/lib/use-form";
 import { useTodayIso } from "@/lib/use-today";
 import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface RecordEditValues {
   hoTen: string;
@@ -50,7 +51,7 @@ const genderOptions = (Object.keys(GENDER_LABELS) as GioiTinh[]).map((value) => 
 
 const blankToNull = (value: string) => (value.trim() ? value.trim() : null);
 
-export function RecordEditForm({ record, patient }: { record: HoSoBenhAnResponse; patient: NguoiDungResponse | null }) {
+function RecordEditFormBody({ record, patient }: { record: HoSoBenhAnResponse; patient: NguoiDungResponse | null }) {
   const backHref = `/medical-records/${record.maHoSo}`;
   const form = useForm<RecordEditValues>({
     initialValues: {
@@ -68,6 +69,7 @@ export function RecordEditForm({ record, patient }: { record: HoSoBenhAnResponse
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState(false);
+  const markSaved = useMarkSaved();
   const today = useTodayIso();
   const yesterday = useTodayIso(-1);
 
@@ -93,6 +95,7 @@ export function RecordEditForm({ record, patient }: { record: HoSoBenhAnResponse
       return;
     }
     setSaved(true);
+    markSaved();
   }
 
   if (saved) {
@@ -231,3 +234,5 @@ export function RecordEditForm({ record, patient }: { record: HoSoBenhAnResponse
     </form>
   );
 }
+
+export const RecordEditForm = withFreshAfterSave(RecordEditFormBody);

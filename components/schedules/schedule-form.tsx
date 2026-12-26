@@ -21,6 +21,7 @@ import type { LichTiemChungRequest, LichTiemChungResponse, NhanVienResponse, Vac
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useNowIsoDateTime } from "@/lib/use-today";
 import { fieldRules, LIMITS, rules, type Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface ScheduleFormValues {
   maVacXin: string;
@@ -71,7 +72,7 @@ interface ScheduleFormProps {
   medicalStaff: NhanVienResponse[];
 }
 
-export function ScheduleForm({ schedule, vaccines, medicalStaff }: ScheduleFormProps) {
+function ScheduleFormBody({ schedule, vaccines, medicalStaff }: ScheduleFormProps) {
   const isEdit = schedule !== null;
   const backHref = schedule ? `/schedules/${schedule.maLichTiem}` : "/schedules";
   const registered = schedule?.soChoDaDangKy ?? 0;
@@ -93,6 +94,7 @@ export function ScheduleForm({ schedule, vaccines, medicalStaff }: ScheduleFormP
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<LichTiemChungResponse | null>(null);
+  const markSaved = useMarkSaved();
   const now = useNowIsoDateTime();
 
   const applyDefaultTime = useCallback((value: string) => setField("thoiGianTiem", value), [setField]);
@@ -116,6 +118,7 @@ export function ScheduleForm({ schedule, vaccines, medicalStaff }: ScheduleFormP
     setSubmitting(false);
     if (result.ok) {
       setSaved(result.data);
+      markSaved();
       return;
     }
     const field = serverErrorFields.find(([text]) => result.error.message.includes(text))?.[1];
@@ -276,3 +279,5 @@ export function ScheduleForm({ schedule, vaccines, medicalStaff }: ScheduleFormP
     </form>
   );
 }
+
+export const ScheduleForm = withFreshAfterSave(ScheduleFormBody);

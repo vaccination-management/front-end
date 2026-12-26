@@ -27,6 +27,7 @@ import type { VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useNowIsoDateTime } from "@/lib/use-today";
 import type { Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface SupplierTransactionValues {
   maNhaCungCap: string;
@@ -55,7 +56,7 @@ interface SupplierTransactionFormProps {
   backHref: string;
 }
 
-export function SupplierTransactionForm({
+function SupplierTransactionFormBody({
   transaction,
   suppliers,
   vaccines,
@@ -81,6 +82,7 @@ export function SupplierTransactionForm({
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<GiaoDichNhaCungCapResponse | null>(null);
+  const markSaved = useMarkSaved();
   const now = useNowIsoDateTime();
   const applyNow = useCallback((value: string) => setField("ngayGiaoDich", value), [setField]);
   useDefaultToday(values.ngayGiaoDich, applyNow, "now");
@@ -113,6 +115,7 @@ export function SupplierTransactionForm({
       return;
     }
     setSaved(result.data);
+    markSaved();
   }
 
   if (saved) {
@@ -281,3 +284,5 @@ export function SupplierTransactionForm({
     </form>
   );
 }
+
+export const SupplierTransactionForm = withFreshAfterSave(SupplierTransactionFormBody);

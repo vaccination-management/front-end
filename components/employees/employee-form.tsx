@@ -20,6 +20,7 @@ import type { CreateEmployeeRequest, NhanVienResponse, VaiTroResponse } from "@/
 import { useForm } from "@/lib/use-form";
 import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
 import { EmployeeProfileCard, employeeProfileSchema, type EmployeeProfileValues } from "./employee-profile-card";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface EmployeeFormValues extends EmployeeProfileValues {
   tenDangNhap: string;
@@ -74,11 +75,12 @@ function toRequest(values: EmployeeFormValues): CreateEmployeeRequest {
   };
 }
 
-export function EmployeeForm({ roles }: { roles: VaiTroResponse[] }) {
+function EmployeeFormBody({ roles }: { roles: VaiTroResponse[] }) {
   const form = useForm<EmployeeFormValues>({ initialValues, schema });
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState<NhanVienResponse | null>(null);
+  const markSaved = useMarkSaved();
   const selectedRole = roles.find((r) => String(r.maVaiTro) === values.maVaiTro);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -89,6 +91,7 @@ export function EmployeeForm({ roles }: { roles: VaiTroResponse[] }) {
     setSubmitting(false);
     if (result.ok) {
       setCreated(result.data);
+      markSaved();
       return;
     }
     const field = conflictFields[result.error.message];
@@ -222,3 +225,5 @@ export function EmployeeForm({ roles }: { roles: VaiTroResponse[] }) {
     </form>
   );
 }
+
+export const EmployeeForm = withFreshAfterSave(EmployeeFormBody);

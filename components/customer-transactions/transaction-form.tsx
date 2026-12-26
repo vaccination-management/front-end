@@ -26,6 +26,7 @@ import type { NguoiDungResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useNowIsoDateTime } from "@/lib/use-today";
 import type { Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface TransactionValues {
   maNguoiDung: string;
@@ -51,7 +52,7 @@ interface TransactionFormProps {
   vaccines: VacXinResponse[];
 }
 
-export function TransactionForm({ transaction, customers, vaccines }: TransactionFormProps) {
+function TransactionFormBody({ transaction, customers, vaccines }: TransactionFormProps) {
   const isEdit = transaction !== null;
   const backHref = transaction ? `/customer-transactions/${transaction.maGiaoDich}` : "/customer-transactions";
   const form = useForm<TransactionValues>({
@@ -69,6 +70,7 @@ export function TransactionForm({ transaction, customers, vaccines }: Transactio
   const [keyword, setKeyword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<GiaoDichKhachHangResponse | null>(null);
+  const markSaved = useMarkSaved();
   const now = useNowIsoDateTime();
   const applyNow = useCallback((value: string) => setField("ngayGiaoDich", value), [setField]);
   useDefaultToday(values.ngayGiaoDich, applyNow, "now");
@@ -127,6 +129,7 @@ export function TransactionForm({ transaction, customers, vaccines }: Transactio
       return;
     }
     setSaved(result.data);
+    markSaved();
   }
 
   if (saved) {
@@ -304,3 +307,5 @@ export function TransactionForm({ transaction, customers, vaccines }: Transactio
     </form>
   );
 }
+
+export const TransactionForm = withFreshAfterSave(TransactionFormBody);

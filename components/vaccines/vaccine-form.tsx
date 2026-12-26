@@ -19,6 +19,7 @@ import { useForm } from "@/lib/use-form";
 import type { Schema } from "@/lib/validation";
 import { saveVaccineAction } from "@/lib/api/staff-inventory-actions";
 import { VACCINE_LIMITS, VACCINE_MESSAGES, vaccineRules } from "@/lib/vaccines";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface VaccineValues {
   tenVacXin: string;
@@ -50,7 +51,13 @@ const blankToNull = (value: string) => (value.trim() ? value.trim() : null);
 
 const LIST_HREF = "/dashboard/vaccines";
 
-export function VaccineForm({ vaccine }: { vaccine: VacXinResponse | null }) {
+interface VaccineFormProps {
+  vaccine: VacXinResponse | null;
+  /** Whether the signed-in staff may import stock (ADMIN, NV_KHO): offers "Nhập lô đầu tiên" after adding. */
+  canImportStock?: boolean;
+}
+
+function VaccineFormBody({ vaccine, canImportStock = false }: VaccineFormProps) {
   const isEdit = vaccine !== null;
   const form = useForm<VaccineValues>({
     initialValues: {
@@ -70,6 +77,7 @@ export function VaccineForm({ vaccine }: { vaccine: VacXinResponse | null }) {
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<VacXinResponse | null>(null);
+  const markSaved = useMarkSaved();
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,6 +101,7 @@ export function VaccineForm({ vaccine }: { vaccine: VacXinResponse | null }) {
     setSubmitting(false);
     if (result.ok) {
       setSaved(result.data);
+      markSaved();
       return;
     }
     if (result.error.message === VACCINE_MESSAGES.duplicateLicense) form.setFieldError("soGiayPhep", result.error.message);
@@ -108,16 +117,32 @@ export function VaccineForm({ vaccine }: { vaccine: VacXinResponse | null }) {
             tone="success"
             title={isEdit ? "Cập nhật thành công" : "Thêm vắc xin thành công"}
             actions={
-              <Link href={LIST_HREF} className={primaryActionClass}>
-                Về danh mục vắc xin
-              </Link>
+              !isEdit && canImportStock ? (
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <Link href={`/inventory?tab=import&maVacXin=${saved.maVacXin}`} className={primaryActionClass}>
+                    Nhập lô đầu tiên
+                  </Link>
+                  <Link href={LIST_HREF} className={secondaryButtonClass}>
+                    Về danh mục vắc xin
+                  </Link>
+                </div>
+              ) : (
+                <Link href={LIST_HREF} className={primaryActionClass}>
+                  Về danh mục vắc xin
+                </Link>
+              )
             }
           >
             <p>
               <strong className="text-slate-900">{saved.tenVacXin}</strong> · {formatCurrency(saved.giaBan)}
               {saved.donViTinh && `/${saved.donViTinh}`}
             </p>
-            {!isEdit && <p className="mt-1">Vắc xin chưa có tồn kho. Nhập lô đầu tiên tại mục Kho &amp; lô vắc xin.</p>}
+            {!isEdit && (
+              <p className="mt-1">
+                Tồn kho hiện là 0. Số lượng được cộng khi nhập lô (số lô, hạn dùng, số lượng, đơn giá) tại mục Kho &amp;
+                lô vắc xin{canImportStock ? "." : ", do nhân viên kho thực hiện."}
+              </p>
+            )}
           </AuthResult>
         </div>
       </Card>
@@ -274,3 +299,5 @@ export function VaccineForm({ vaccine }: { vaccine: VacXinResponse | null }) {
     </form>
   );
 }
+
+export const VaccineForm = withFreshAfterSave(VaccineFormBody);

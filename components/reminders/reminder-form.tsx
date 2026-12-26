@@ -26,6 +26,7 @@ import type { NguoiDungResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday } from "@/lib/use-today";
 import { LIMITS, type Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface ReminderValues {
   maNguoiDung: string;
@@ -47,7 +48,7 @@ interface ReminderFormProps {
   initialDoses?: PlannedDose[];
 }
 
-export function ReminderForm({ reminder, customers, initialCustomerId = null, initialDoses = [] }: ReminderFormProps) {
+function ReminderFormBody({ reminder, customers, initialCustomerId = null, initialDoses = [] }: ReminderFormProps) {
   const isEdit = reminder !== null;
   const backHref = reminder ? `/reminders/${reminder.maNhacLich}` : "/reminders";
   const customerId = reminder?.maNguoiDung ?? initialCustomerId;
@@ -64,6 +65,7 @@ export function ReminderForm({ reminder, customers, initialCustomerId = null, in
   const [keyword, setKeyword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<NhacLichTiemResponse | null>(null);
+  const markSaved = useMarkSaved();
   const applyDefault = useCallback((value: string) => setField("thoiGianGui", value), [setField]);
   useDefaultToday(values.thoiGianGui, applyDefault, "datetime");
 
@@ -114,6 +116,7 @@ export function ReminderForm({ reminder, customers, initialCustomerId = null, in
       return;
     }
     setSaved(result.data);
+    markSaved();
   }
 
   if (saved) {
@@ -275,3 +278,5 @@ export function ReminderForm({ reminder, customers, initialCustomerId = null, in
     </form>
   );
 }
+
+export const ReminderForm = withFreshAfterSave(ReminderFormBody);

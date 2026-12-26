@@ -27,7 +27,9 @@ interface InventoryWorkspaceProps {
   canEditLots: boolean;
   canDeleteLots: boolean;
   /** Tab shown first, e.g. "history" when coming back from a receipt. */
-  initialTab?: "overview" | "history";
+  initialTab?: "overview" | "history" | "import";
+  /** Vaccine preselected in the import tab (`/inventory?tab=import&maVacXin=…`). */
+  importVaccineId?: number | null;
 }
 
 export function InventoryWorkspace({
@@ -38,9 +40,10 @@ export function InventoryWorkspace({
   canEditLots,
   canDeleteLots,
   initialTab = "overview",
+  importVaccineId = null,
 }: InventoryWorkspaceProps) {
   const visibleTabs = canMoveStock ? tabs : tabs.filter((t) => t.id !== "import" && t.id !== "export");
-  const [tab, setTab] = useState<Tab>(initialTab);
+  const [tab, setTab] = useState<Tab>(initialTab === "import" && !canMoveStock ? "overview" : initialTab);
   const [editingLot, setEditingLot] = useState<KhoVacXinResponse | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [lots, setLots] = useState(initialLots);
@@ -118,7 +121,13 @@ export function InventoryWorkspace({
           />
         )}
         {tab === "import" && (
-          <ImportPanel vaccines={vaccines} lots={lots} onImported={applyResult} onBack={() => setTab("overview")} />
+          <ImportPanel
+            vaccines={vaccines}
+            lots={lots}
+            onImported={applyResult}
+            onBack={() => setTab("overview")}
+            initialVaccineId={importVaccineId}
+          />
         )}
         {tab === "export" && (
           <ExportPanel
