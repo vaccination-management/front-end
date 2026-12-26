@@ -22,6 +22,7 @@ import {
 } from "@/lib/api/staff-finance";
 import type { ThongKeTongQuanResponse, VaiTro } from "@/lib/types";
 import { requireStaff } from "@/lib/auth/session";
+import { canWriteSchedules } from "@/lib/schedule-permissions";
 
 export const metadata: Metadata = {
   title: "Bảng điều khiển",
@@ -60,7 +61,7 @@ export default async function HomePage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {isAdmin && (
+          {canWriteSchedules(role) && (
             <Link
               href="/schedules/new"
               className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"

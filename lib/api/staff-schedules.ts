@@ -4,7 +4,7 @@ import type {
   KhoVacXinResponse,
   LichTiemChungResponse,
   NguoiDungResponse,
-  NhanVienResponse,
+  NhanVienPhuTrachResponse,
 } from "@/lib/types";
 import { apiGet, apiGetAll, apiGetOrNull } from "./server";
 
@@ -18,10 +18,9 @@ export const getSchedule = (id: string) =>
 export const getScheduleRegistrations = (maLichTiem: number) =>
   apiGetAll<DangKyTheoLichResponse>(`/vaccination-schedules/${maLichTiem}/registrations`);
 
-export const getActiveMedicalStaff = async () =>
-  (await apiGetAll<NhanVienResponse>("/employees")).filter(
-    (e) => e.tenVaiTro === "NV_Y_TE" && e.trangThai === "HOAT_DONG",
-  );
+// Not /employees: that list is ADMIN-only, while medical staff also create and edit schedules.
+export const getActiveMedicalStaff = () =>
+  apiGet<NhanVienPhuTrachResponse[]>("/vaccination-schedules/lookups/medical-staff");
 
 export const getRegistration = (id: string) =>
   isId(id) ? apiGetOrNull<DangKyTiemResponse>(`/registrations/${id}`) : Promise.resolve(null);

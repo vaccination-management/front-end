@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatTime } from "@/lib/format";
 import { getSchedule, getScheduleRegistrations } from "@/lib/api/staff-schedules";
 import { requireStaff } from "@/lib/auth/session";
+import { canWriteSchedules } from "@/lib/schedule-permissions";
 
 export const metadata: Metadata = {
   title: "Chi tiết lịch tiêm",
@@ -39,7 +40,7 @@ export default async function ScheduleDetailPage({ params }: PageProps<"/schedul
 
   const canViewRegistrations = ["ADMIN", "NV_Y_TE"].includes(account.tenVaiTro);
   const registrations = canViewRegistrations ? await getScheduleRegistrations(schedule.maLichTiem) : [];
-  const canManage = account.tenVaiTro === "ADMIN";
+  const canManage = canWriteSchedules(account.tenVaiTro);
   const total = schedule.soLuongDuKien ?? 0;
   const percent = total > 0 ? Math.min(100, Math.round((schedule.soChoDaDangKy / total) * 100)) : 0;
 

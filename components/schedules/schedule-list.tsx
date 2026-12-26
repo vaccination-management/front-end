@@ -45,10 +45,11 @@ interface ScheduleListProps {
   info: PageInfo;
   filters: ScheduleFilters;
   vaccines: VacXinResponse[];
-  canManage: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
 }
 
-export function ScheduleList({ schedules: items, info, filters: initial, vaccines, canManage }: ScheduleListProps) {
+export function ScheduleList({ schedules: items, info, filters: initial, vaccines, canEdit, canDelete }: ScheduleListProps) {
   const [schedules, setSchedules] = useSyncedList(items);
   const { filters, setFilter, reset, isDefault, pending } = useUrlFilters(initial, emptyScheduleFilters, ["keyword", "diaDiem"]);
   const [pendingDelete, setPendingDelete] = useState<LichTiemChungResponse | null>(null);
@@ -178,26 +179,26 @@ export function ScheduleList({ schedules: items, info, filters: initial, vaccine
                         <Icon name="users" className="size-4.5" />
                         <span className="sr-only">Xem người đăng ký</span>
                       </Link>
-                      {canManage && (
-                        <>
-                          <Link href={`/schedules/${s.maLichTiem}/edit`} className={iconButton} title="Sửa lịch tiêm">
-                            <Icon name="pencil" className="size-4.5" />
-                            <span className="sr-only">Sửa lịch tiêm</span>
-                          </Link>
-                          <button
-                            type="button"
-                            className={`${iconButton} hover:bg-rose-50 hover:text-rose-600`}
-                            disabled={s.soChoDaDangKy > 0}
-                            title={s.soChoDaDangKy > 0 ? "Lịch đã có người đăng ký, không thể xóa" : "Xóa lịch tiêm"}
-                            onClick={() => {
-                              setNotice(null);
-                              setPendingDelete(s);
-                            }}
-                          >
-                            <Icon name="trash" className="size-4.5" />
-                            <span className="sr-only">Xóa lịch tiêm</span>
-                          </button>
-                        </>
+                      {canEdit && (
+                        <Link href={`/schedules/${s.maLichTiem}/edit`} className={iconButton} title="Sửa lịch tiêm">
+                          <Icon name="pencil" className="size-4.5" />
+                          <span className="sr-only">Sửa lịch tiêm</span>
+                        </Link>
+                      )}
+                      {canDelete && (
+                        <button
+                          type="button"
+                          className={`${iconButton} hover:bg-rose-50 hover:text-rose-600`}
+                          disabled={s.soChoDaDangKy > 0}
+                          title={s.soChoDaDangKy > 0 ? "Lịch đã có người đăng ký, không thể xóa" : "Xóa lịch tiêm"}
+                          onClick={() => {
+                            setNotice(null);
+                            setPendingDelete(s);
+                          }}
+                        >
+                          <Icon name="trash" className="size-4.5" />
+                          <span className="sr-only">Xóa lịch tiêm</span>
+                        </button>
                       )}
                     </div>
                   </td>
