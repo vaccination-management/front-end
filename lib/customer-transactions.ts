@@ -7,6 +7,9 @@ export interface GiaoDichKhachHangResponse {
   maNguoiDung: number;
   tenNguoiDung: string;
   soDienThoai: string | null;
+  /** Customer's address and guardian, printed on the receipt. */
+  diaChi: string | null;
+  nguoiGiamHo: string | null;
   maVacXin: number;
   tenVacXin: string;
   donViTinh: string | null;
@@ -15,6 +18,17 @@ export interface GiaoDichKhachHangResponse {
   gia: number;
   maNhanVien: number | null;
   tenNhanVien: string | null;
+}
+
+/**
+ * A customer the cashier can bill (GET /customer-transactions/lookups/customers). Finance staff may not read full
+ * customer profiles (/users), so this carries only what picking the payer needs.
+ */
+export interface KhachHangThuTienResponse {
+  maNguoiDung: number;
+  hoTen: string;
+  soDienThoai: string | null;
+  email: string | null;
 }
 
 export interface GiaoDichKhachHangRequest {

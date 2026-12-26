@@ -10,7 +10,6 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { GiaoDichKhachHangResponse } from "@/lib/customer-transactions";
 import { deleteCustomerTransactionAction } from "@/lib/api/staff-finance-actions";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/format";
-import type { NguoiDungResponse } from "@/lib/types";
 import { siteConfig } from "@/lib/site";
 
 const dangerButtonClass =
@@ -24,10 +23,9 @@ const printStyles = `@media print {
 
 interface TransactionReceiptProps {
   transaction: GiaoDichKhachHangResponse;
-  customer: NguoiDungResponse | null;
 }
 
-export function TransactionReceipt({ transaction: t, customer }: TransactionReceiptProps) {
+export function TransactionReceipt({ transaction: t }: TransactionReceiptProps) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
@@ -120,12 +118,12 @@ export function TransactionReceipt({ transaction: t, customer }: TransactionRece
             <dd className="mt-0.5 font-semibold text-slate-900">
               {t.tenNguoiDung} <span className="font-normal text-slate-500">· KH-{t.maNguoiDung}</span>
             </dd>
-            {customer?.nguoiGiamHo && <dd className="text-slate-600">Người giám hộ: {customer.nguoiGiamHo}</dd>}
+            {t.nguoiGiamHo && <dd className="text-slate-600">Người giám hộ: {t.nguoiGiamHo}</dd>}
           </div>
           <div>
             <dt className="text-xs text-slate-500">Liên hệ</dt>
             <dd className="mt-0.5 tabular-nums text-slate-900">{t.soDienThoai ?? "—"}</dd>
-            {customer?.diaChi && <dd className="text-slate-600">{customer.diaChi}</dd>}
+            {t.diaChi && <dd className="text-slate-600">{t.diaChi}</dd>}
           </div>
         </dl>
 

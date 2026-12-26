@@ -19,10 +19,11 @@ import {
   TRANSACTION_MESSAGES,
   transactionRules,
   type GiaoDichKhachHangResponse,
+  type KhachHangThuTienResponse,
 } from "@/lib/customer-transactions";
 import { saveCustomerTransactionAction } from "@/lib/api/staff-finance-actions";
 import { formatCurrency, formatDateTime } from "@/lib/format";
-import type { NguoiDungResponse, VacXinResponse } from "@/lib/types";
+import type { VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useNowIsoDateTime } from "@/lib/use-today";
 import type { Schema } from "@/lib/validation";
@@ -48,7 +49,7 @@ const schema: Schema<TransactionValues> = {
 
 interface TransactionFormProps {
   transaction: GiaoDichKhachHangResponse | null;
-  customers: NguoiDungResponse[];
+  customers: KhachHangThuTienResponse[];
   vaccines: VacXinResponse[];
 }
 
