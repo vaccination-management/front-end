@@ -21,6 +21,7 @@ import type { DangKyTiemResponse, LichTiemChungResponse, NguoiDungResponse, VacX
 import { useForm } from "@/lib/use-form";
 import { useNowIsoDateTime } from "@/lib/use-today";
 import { fieldRules, rules, type Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface RegistrationValues {
   maNguoiDung: string;
@@ -65,7 +66,7 @@ type RegistrationFormProps =
       initialScheduleId?: number;
     };
 
-export function RegistrationForm(props: RegistrationFormProps) {
+function RegistrationFormBody(props: RegistrationFormProps) {
   const { vaccines } = props;
   const isCustomer = props.mode === "customer";
   const customers = props.mode === "staff" ? props.customers : NO_CUSTOMERS;
@@ -82,6 +83,7 @@ export function RegistrationForm(props: RegistrationFormProps) {
   const [customerQuery, setCustomerQuery] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState<DangKyTiemResponse | null>(null);
+  const markSaved = useMarkSaved();
   const now = useNowIsoDateTime();
 
   const customerOptions = useMemo(() => {
@@ -115,6 +117,7 @@ export function RegistrationForm(props: RegistrationFormProps) {
     setSubmitting(false);
     if (result.ok) {
       setCreated(result.data);
+      markSaved();
       return;
     }
     const field = serverFields.find(([text]) => result.error.message.includes(text))?.[1];
@@ -291,3 +294,5 @@ export function RegistrationForm(props: RegistrationFormProps) {
     </form>
   );
 }
+
+export const RegistrationForm = withFreshAfterSave(RegistrationFormBody);

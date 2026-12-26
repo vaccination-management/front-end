@@ -20,6 +20,7 @@ import type { HoSoBenhAnResponse, LichSuTiemKeDonResponse, VacXinResponse } from
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useNowIsoDateTime } from "@/lib/use-today";
 import { fieldRules, LIMITS, MESSAGES, rules, type Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface HistoryValues {
   maVacXin: string;
@@ -54,7 +55,7 @@ interface HistoryFormProps {
   history?: LichSuTiemKeDonResponse;
 }
 
-export function HistoryForm({ record, vaccines, history }: HistoryFormProps) {
+function HistoryFormBody({ record, vaccines, history }: HistoryFormProps) {
   const backHref = `/medical-records/${record.maHoSo}`;
   const isEdit = history !== undefined;
   const isPrescription = history?.loaiBanGhi === "KE_DON";
@@ -73,6 +74,7 @@ export function HistoryForm({ record, vaccines, history }: HistoryFormProps) {
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<LichSuTiemKeDonResponse | null>(null);
+  const markSaved = useMarkSaved();
   const now = useNowIsoDateTime();
   const vaccine = vaccines.find((v) => String(v.maVacXin) === values.maVacXin);
   const applyDefaultTime = useCallback((value: string) => setField("thoiGianTiem", value), [setField]);
@@ -99,6 +101,7 @@ export function HistoryForm({ record, vaccines, history }: HistoryFormProps) {
       return;
     }
     setSaved(result.data);
+    markSaved();
   }
 
   if (saved) {
@@ -237,3 +240,5 @@ export function HistoryForm({ record, vaccines, history }: HistoryFormProps) {
     </form>
   );
 }
+
+export const HistoryForm = withFreshAfterSave(HistoryFormBody);

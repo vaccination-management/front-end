@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { VaccineForm } from "@/components/vaccines/vaccine-form";
+import { requireStaff } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Thêm vắc xin",
 };
 
-export default function NewVaccinePage() {
+export default async function NewVaccinePage() {
+  const account = await requireStaff();
+  const canImportStock = account.tenVaiTro === "ADMIN" || account.tenVaiTro === "NV_KHO";
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
@@ -15,7 +18,7 @@ export default function NewVaccinePage() {
         backHref="/dashboard/vaccines"
         backLabel="Quay lại danh mục vắc xin"
       />
-      <VaccineForm vaccine={null} />
+      <VaccineForm vaccine={null} canImportStock={canImportStock} />
     </div>
   );
 }

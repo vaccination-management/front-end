@@ -11,7 +11,8 @@ export const metadata: Metadata = {
 export default async function InventoryPage({ searchParams }: PageProps<"/inventory">) {
   const account = await requireStaff();
   const role = account.tenVaiTro;
-  const { tab } = await searchParams;
+  const { tab, maVacXin } = await searchParams;
+  const importVaccineId = typeof maVacXin === "string" && /^\d+$/.test(maVacXin) ? Number(maVacXin) : null;
   const [lots, receipts, vaccines] = await Promise.all([getLots(), getReceipts(), getVaccines()]);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -26,7 +27,8 @@ export default async function InventoryPage({ searchParams }: PageProps<"/invent
         canMoveStock={role === "ADMIN" || role === "NV_KHO"}
         canEditLots={role === "ADMIN" || role === "NV_KHO"}
         canDeleteLots={role === "ADMIN"}
-        initialTab={tab === "history" ? "history" : "overview"}
+        initialTab={tab === "history" || tab === "import" ? tab : "overview"}
+        importVaccineId={importVaccineId}
       />
     </div>
   );

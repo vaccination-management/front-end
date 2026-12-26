@@ -19,6 +19,7 @@ import type { HoSoBenhAnResponse, LichSuTiemKeDonResponse, VacXinResponse } from
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useNowIsoDateTime } from "@/lib/use-today";
 import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface PrescriptionValues {
   maVacXin: string;
@@ -46,7 +47,7 @@ function dateTimeAfterMonths(months: number) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T08:00`;
 }
 
-export function PrescriptionForm({ record, vaccines }: { record: HoSoBenhAnResponse; vaccines: VacXinResponse[] }) {
+function PrescriptionFormBody({ record, vaccines }: { record: HoSoBenhAnResponse; vaccines: VacXinResponse[] }) {
   const backHref = `/medical-records/${record.maHoSo}`;
   const form = useForm<PrescriptionValues>({
     initialValues: { maVacXin: "", thoiGianTiemTiepTheo: "", lieuLuong: "" },
@@ -55,6 +56,7 @@ export function PrescriptionForm({ record, vaccines }: { record: HoSoBenhAnRespo
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<LichSuTiemKeDonResponse | null>(null);
+  const markSaved = useMarkSaved();
   const now = useNowIsoDateTime();
   const vaccine = vaccines.find((v) => String(v.maVacXin) === values.maVacXin);
 
@@ -76,6 +78,7 @@ export function PrescriptionForm({ record, vaccines }: { record: HoSoBenhAnRespo
       return;
     }
     setSaved(result.data);
+    markSaved();
   }
 
   if (saved) {
@@ -200,3 +203,5 @@ export function PrescriptionForm({ record, vaccines }: { record: HoSoBenhAnRespo
     </form>
   );
 }
+
+export const PrescriptionForm = withFreshAfterSave(PrescriptionFormBody);

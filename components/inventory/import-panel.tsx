@@ -57,10 +57,17 @@ interface ImportPanelProps {
   lots: KhoVacXinResponse[];
   onImported: (result: StockResult) => void;
   onBack: () => void;
+  /** Vaccine chosen up front, e.g. when coming from "Nhập lô đầu tiên" right after adding a vaccine. */
+  initialVaccineId?: number | null;
 }
 
-export function ImportPanel({ vaccines, lots, onImported, onBack }: ImportPanelProps) {
-  const form = useForm<ImportFormValues>({ initialValues, schema, idPrefix: "nhap-" });
+export function ImportPanel({ vaccines, lots, onImported, onBack, initialVaccineId = null }: ImportPanelProps) {
+  const preselected = initialVaccineId != null && vaccines.some((v) => v.maVacXin === initialVaccineId);
+  const form = useForm<ImportFormValues>({
+    initialValues: preselected ? { ...initialValues, maVacXin: String(initialVaccineId) } : initialValues,
+    schema,
+    idPrefix: "nhap-",
+  });
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [lastResult, setLastResult] = useState<StockResult | null>(null);

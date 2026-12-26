@@ -21,6 +21,7 @@ import type { GioiTinh, NguoiDungResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useTodayIso } from "@/lib/use-today";
 import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface CustomerValues {
   hoTen: string;
@@ -46,7 +47,7 @@ const genderOptions = (Object.keys(GENDER_LABELS) as GioiTinh[]).map((value) => 
 
 const blankToNull = (value: string) => (value.trim() ? value.trim() : null);
 
-export function CustomerForm({ customer }: { customer: NguoiDungResponse | null }) {
+function CustomerFormBody({ customer }: { customer: NguoiDungResponse | null }) {
   const isEdit = customer !== null;
   const backHref = customer ? `/customers/${customer.maNguoiDung}` : "/customers";
   const form = useForm<CustomerValues>({
@@ -63,6 +64,7 @@ export function CustomerForm({ customer }: { customer: NguoiDungResponse | null 
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<NguoiDungResponse | null>(null);
+  const markSaved = useMarkSaved();
   const yesterday = useTodayIso(-1);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -83,6 +85,7 @@ export function CustomerForm({ customer }: { customer: NguoiDungResponse | null 
     setSubmitting(false);
     if (result.ok) {
       setSaved(result.data);
+      markSaved();
       return;
     }
     if (result.error.message === CUSTOMER_MESSAGES.duplicatePhone) form.setFieldError("soDienThoai", result.error.message);
@@ -221,3 +224,5 @@ export function CustomerForm({ customer }: { customer: NguoiDungResponse | null 
     </form>
   );
 }
+
+export const CustomerForm = withFreshAfterSave(CustomerFormBody);

@@ -10,8 +10,9 @@ import { updateEmployeeAction } from "@/lib/api/staff-people-actions";
 import type { NhanVienResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { EmployeeProfileCard, employeeProfileSchema, type EmployeeProfileValues } from "./employee-profile-card";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
-export function EmployeeEditForm({ employee }: { employee: NhanVienResponse }) {
+function EmployeeEditFormBody({ employee }: { employee: NhanVienResponse }) {
   const backHref = `/employees/${employee.maNhanVien}`;
   const form = useForm<EmployeeProfileValues>({
     initialValues: {
@@ -25,6 +26,7 @@ export function EmployeeEditForm({ employee }: { employee: NhanVienResponse }) {
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<NhanVienResponse | null>(null);
+  const markSaved = useMarkSaved();
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,6 +41,7 @@ export function EmployeeEditForm({ employee }: { employee: NhanVienResponse }) {
     setSubmitting(false);
     if (result.ok) {
       setSaved(result.data);
+      markSaved();
       return;
     }
     if (result.error.message === "CMND/CCCD đã được sử dụng") form.setFieldError("cmnd", result.error.message);
@@ -93,3 +96,5 @@ export function EmployeeEditForm({ employee }: { employee: NhanVienResponse }) {
     </form>
   );
 }
+
+export const EmployeeEditForm = withFreshAfterSave(EmployeeEditFormBody);

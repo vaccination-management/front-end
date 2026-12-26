@@ -16,6 +16,7 @@ import { saveSupplierAction } from "@/lib/api/staff-inventory-actions";
 import { SUPPLIER_LIMITS, supplierRules, type NhaCungCapResponse } from "@/lib/suppliers";
 import { useForm } from "@/lib/use-form";
 import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface SupplierValues {
   tenNhaCungCap: string;
@@ -33,7 +34,7 @@ const schema: Schema<SupplierValues> = {
 
 const blankToNull = (value: string) => (value.trim() ? value.trim() : null);
 
-export function SupplierForm({ supplier }: { supplier: NhaCungCapResponse | null }) {
+function SupplierFormBody({ supplier }: { supplier: NhaCungCapResponse | null }) {
   const isEdit = supplier !== null;
   const backHref = supplier ? `/suppliers/${supplier.maNhaCungCap}` : "/suppliers";
   const form = useForm<SupplierValues>({
@@ -48,6 +49,7 @@ export function SupplierForm({ supplier }: { supplier: NhaCungCapResponse | null
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<NhaCungCapResponse | null>(null);
+  const markSaved = useMarkSaved();
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,6 +70,7 @@ export function SupplierForm({ supplier }: { supplier: NhaCungCapResponse | null
       return;
     }
     setSaved(result.data);
+    markSaved();
   }
 
   if (saved) {
@@ -164,3 +167,5 @@ export function SupplierForm({ supplier }: { supplier: NhaCungCapResponse | null
     </form>
   );
 }
+
+export const SupplierForm = withFreshAfterSave(SupplierFormBody);

@@ -22,6 +22,7 @@ import type { ThongTinDichBenhResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useTodayIso } from "@/lib/use-today";
 import type { Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface EpidemicValues {
   loaiBenhDich: string;
@@ -51,7 +52,7 @@ interface EpidemicFormProps {
   vaccines: VacXinResponse[];
 }
 
-export function EpidemicForm({ epidemic, vaccines }: EpidemicFormProps) {
+function EpidemicFormBody({ epidemic, vaccines }: EpidemicFormProps) {
   const isEdit = epidemic !== null;
   const backHref = epidemic ? `/epidemics/${epidemic.maDichBenh}` : "/epidemics";
   const form = useForm<EpidemicValues>({
@@ -70,6 +71,7 @@ export function EpidemicForm({ epidemic, vaccines }: EpidemicFormProps) {
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<ThongTinDichBenhResponse | null>(null);
+  const markSaved = useMarkSaved();
   const today = useTodayIso();
   const applyToday = useCallback((value: string) => setField("thoiDiemKhaoSat", value), [setField]);
   useDefaultToday(values.thoiDiemKhaoSat, applyToday);
@@ -106,6 +108,7 @@ export function EpidemicForm({ epidemic, vaccines }: EpidemicFormProps) {
       return;
     }
     setSaved(result.data);
+    markSaved();
   }
 
   if (saved) {
@@ -251,3 +254,5 @@ export function EpidemicForm({ epidemic, vaccines }: EpidemicFormProps) {
     </form>
   );
 }
+
+export const EpidemicForm = withFreshAfterSave(EpidemicFormBody);

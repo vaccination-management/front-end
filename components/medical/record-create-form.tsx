@@ -20,6 +20,7 @@ import type { HoSoBenhAnResponse, NguoiDungResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useTodayIso } from "@/lib/use-today";
 import { fieldRules, LIMITS, type Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface RecordCreateValues {
   maNguoiDung: string;
@@ -38,12 +39,13 @@ interface RecordCreateFormProps {
   records: HoSoBenhAnResponse[];
 }
 
-export function RecordCreateForm({ customers, records }: RecordCreateFormProps) {
+function RecordCreateFormBody({ customers, records }: RecordCreateFormProps) {
   const form = useForm<RecordCreateValues>({ initialValues: { maNguoiDung: "", ngayLap: "", ghiChu: "" }, schema });
   const { values, errors, setField } = form;
   const [keyword, setKeyword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState<HoSoBenhAnResponse | null>(null);
+  const markSaved = useMarkSaved();
   const today = useTodayIso();
   const applyToday = useCallback((value: string) => setField("ngayLap", value), [setField]);
   useDefaultToday(values.ngayLap, applyToday);
@@ -84,6 +86,7 @@ export function RecordCreateForm({ customers, records }: RecordCreateFormProps) 
     setSubmitting(false);
     if (result.ok) {
       setCreated(result.data);
+      markSaved();
       return;
     }
     if (result.error.status === 409 || result.error.status === 404)
@@ -210,3 +213,5 @@ export function RecordCreateForm({ customers, records }: RecordCreateFormProps) 
     </form>
   );
 }
+
+export const RecordCreateForm = withFreshAfterSave(RecordCreateFormBody);

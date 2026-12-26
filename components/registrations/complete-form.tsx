@@ -20,6 +20,7 @@ import type { DangKyTiemResponse, KhoVacXinResponse, VacXinResponse } from "@/li
 import { useForm } from "@/lib/use-form";
 import { useNowIsoDateTime } from "@/lib/use-today";
 import { fieldRules, LIMITS, MESSAGES, rules, type Schema } from "@/lib/validation";
+import { useMarkSaved, withFreshAfterSave } from "@/components/ui/fresh-after-save";
 
 interface CompleteValues {
   maLoKho: string;
@@ -34,7 +35,7 @@ interface CompleteFormProps {
   lots: KhoVacXinResponse[];
 }
 
-export function CompleteForm({ registration, vaccine, lots }: CompleteFormProps) {
+function CompleteFormBody({ registration, vaccine, lots }: CompleteFormProps) {
   const backHref = `/registrations/${registration.maDangKy}`;
   const mustPickLot = lots.length > 1;
   const schema: Schema<CompleteValues> = {
@@ -51,6 +52,7 @@ export function CompleteForm({ registration, vaccine, lots }: CompleteFormProps)
   const { values, errors, setField } = form;
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const markSaved = useMarkSaved();
   const now = useNowIsoDateTime();
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -70,6 +72,7 @@ export function CompleteForm({ registration, vaccine, lots }: CompleteFormProps)
       return;
     }
     setDone(true);
+    markSaved();
   }
 
   if (done) {
@@ -215,3 +218,5 @@ export function CompleteForm({ registration, vaccine, lots }: CompleteFormProps)
     </form>
   );
 }
+
+export const CompleteForm = withFreshAfterSave(CompleteFormBody);
