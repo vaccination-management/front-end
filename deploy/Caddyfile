@@ -1,0 +1,6 @@
+# Caddy gets and renews the HTTPS certificate for DOMAIN automatically
+# (Let's Encrypt for a real domain, a local certificate for "localhost").
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy frontend:3000
+}

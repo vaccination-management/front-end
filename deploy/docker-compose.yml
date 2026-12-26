@@ -1,0 +1,117 @@
+# Whole system on one machine: SQL Server + Spring Boot backend + Next.js frontend + Caddy (HTTPS).
+# Only Caddy is published (ports 80/443); the database and backend stay on the internal network.
+# Usage and first-run steps: see "Deploy bằng Docker" in ../README.md.
+name: vaccination
+
+x-mssql-tools: &mssql-tools
+  image: mcr.microsoft.com/mssql/server:2022-latest
+  environment:
+    SQLCMDPASSWORD: ${DB_PASSWORD:?Đặt DB_PASSWORD trong deploy/.env}
+  restart: "no"
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: ${MSSQL_PID:-Express}
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD:?Đặt DB_PASSWORD trong deploy/.env}
+      SQLCMDPASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - db-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q 'SELECT 1' -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    restart: unless-stopped
+
+  # Creates the database once; the backend (ddl-auto: update) then creates the tables.
+  db-init:
+    <<: *mssql-tools
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint:
+      - /opt/mssql-tools18/bin/sqlcmd
+      - -S
+      - db
+      - -U
+      - sa
+      - -C
+      - -b
+      - -Q
+      - IF DB_ID(N'QuanLyTiemChung') IS NULL CREATE DATABASE [QuanLyTiemChung] COLLATE SQL_Latin1_General_CP1_CI_AS
+
+  # Sample data, run by hand once the backend has created the tables:
+  #   docker compose --profile seed run --rm seed
+  seed:
+    <<: *mssql-tools
+    profiles: [seed]
+    volumes:
+      - ${BACKEND_DIR:-../../vaccination-management-backend}/src/main/resources/db:/seed:ro
+    entrypoint:
+      - /opt/mssql-tools18/bin/sqlcmd
+      - -S
+      - db
+      - -U
+      - sa
+      - -C
+      - -b
+      - -I
+      - -f
+      - "65001"
+      - -i
+      - /seed/seed_data.sql
+
+  backend:
+    build: ${BACKEND_DIR:-../../vaccination-management-backend}
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      DB_HOST: db
+      DB_PORT: "1433"
+      DB_NAME: QuanLyTiemChung
+      DB_USER: sa
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Đặt JWT_SECRET trong deploy/.env}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_HOTLINE: ${MAIL_HOTLINE:-1900 1234}
+      FRONTEND_URL: https://${DOMAIN:?Đặt DOMAIN trong deploy/.env}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+    restart: unless-stopped
+
+  frontend:
+    build: ..
+    depends_on:
+      - backend
+    environment:
+      API_URL: http://backend:8080/api/v1
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      - frontend
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
