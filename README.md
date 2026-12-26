@@ -79,7 +79,88 @@ lib/
 proxy.ts         làm mới token và chặn route
 ```
 
-## Deploy
+## Deploy bằng Docker
+
+Thư mục [deploy/](deploy/) chạy toàn bộ hệ thống trên một máy bằng Docker Compose:
+
+| Service | Việc làm |
+| --- | --- |
+| `db` | SQL Server 2022 (bản Express), dữ liệu lưu trong volume `db-data` |
+| `db-init` | Tạo database `QuanLyTiemChung` nếu chưa có, chạy xong thì dừng |
+| `backend` | Spring Boot, build từ repo backend; tự tạo bảng khi khởi động |
+| `frontend` | Next.js (bản `standalone`), gọi backend qua mạng nội bộ |
+| `caddy` | Reverse proxy, tự lấy và gia hạn chứng chỉ HTTPS |
+
+Chỉ Caddy mở cổng ra ngoài (80, 443). Database và backend không truy cập được từ Internet.
+
+### Yêu cầu
+
+- Server Linux có Docker và Docker Compose, RAM tối thiểu 2 GB (SQL Server cần khoảng 1,5 GB).
+- Một tên miền có bản ghi A trỏ về IP của server, cổng 80 và 443 đang mở.
+- Hai repo đặt cạnh nhau:
+
+  ```
+  vaccination-management-frontend/
+  vaccination-management-backend/
+  ```
+
+### Lần chạy đầu
+
+```bash
+cd vaccination-management-frontend/deploy
+cp .env.example .env      # rồi điền DOMAIN, DB_PASSWORD, JWT_SECRET, MAIL_*
+docker compose up -d --build
+docker compose logs -f backend   # chờ dòng "Started ...Application", rồi Ctrl+C
+```
+
+Database lúc này chưa có dữ liệu. Có hai cách để có dữ liệu:
+
+- **Dữ liệu mẫu** (tài khoản `admin`… mật khẩu `123456`, nhớ đổi mật khẩu ngay):
+
+  ```bash
+  docker compose --profile seed run --rm seed
+  ```
+
+- **Chuyển dữ liệu từ máy local**: sao lưu database ở máy local thành file `.bak`, copy lên server, rồi khôi phục:
+
+  ```bash
+  docker compose stop backend
+  docker compose cp QuanLyTiemChung.bak db:/var/opt/mssql/backup.bak
+  docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -Q \
+    "RESTORE DATABASE QuanLyTiemChung FROM DISK='/var/opt/mssql/backup.bak' WITH REPLACE,
+     MOVE 'QuanLyTiemChung' TO '/var/opt/mssql/data/QuanLyTiemChung.mdf',
+     MOVE 'QuanLyTiemChung_log' TO '/var/opt/mssql/data/QuanLyTiemChung_log.ldf'"
+  docker compose start backend
+  ```
+
+Mở `https://<DOMAIN>`.
+
+### Cập nhật phiên bản mới
+
+```bash
+git -C ../../vaccination-management-backend pull
+git pull
+docker compose up -d --build
+```
+
+Dữ liệu nằm trong volume nên không mất khi build lại. Hibernate tự thêm bảng và cột mới. Các thay đổi Hibernate không tự làm được (đổi tên, xóa cột) có script riêng trong `src/main/resources/db/` của backend, chạy bằng `docker compose exec db /opt/mssql-tools18/bin/sqlcmd ...`.
+
+### Lệnh hay dùng
+
+| Lệnh | Việc làm |
+| --- | --- |
+| `docker compose ps` | Xem trạng thái các service |
+| `docker compose logs -f backend` | Xem log backend (tương tự với `frontend`, `caddy`, `db`) |
+| `docker compose down` | Dừng hệ thống, giữ dữ liệu. Thêm `-v` thì **xóa luôn database** |
+| `docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -Q "BACKUP DATABASE QuanLyTiemChung TO DISK='/var/opt/mssql/backup.bak' WITH INIT"` | Sao lưu database (rồi `docker compose cp db:/var/opt/mssql/backup.bak .` để lấy file ra) |
+
+### Chạy thử trên máy local
+
+Đặt `DOMAIN=localhost` trong `deploy/.env`. Caddy tự cấp chứng chỉ nội bộ cho `https://localhost`, và trình duyệt sẽ cảnh báo chứng chỉ ở lần đầu. Cổng 80 và 443 trên máy phải trống.
+
+Chạy bộ test e2e trên bản Docker này: `npx playwright test --config playwright.docker.config.ts`.
+
+## Deploy thủ công (không dùng Docker)
 
 1. **Build và chạy** trên server có Node.js:
 
