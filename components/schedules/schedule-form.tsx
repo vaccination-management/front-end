@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/form-field";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { saveScheduleAction } from "@/lib/api/staff-schedules-actions";
-import type { LichTiemChungRequest, LichTiemChungResponse, NhanVienResponse, VacXinResponse } from "@/lib/types";
+import type { LichTiemChungRequest, LichTiemChungResponse, NhanVienPhuTrachResponse, VacXinResponse } from "@/lib/types";
 import { useForm } from "@/lib/use-form";
 import { useDefaultToday, useNowIsoDateTime } from "@/lib/use-today";
 import { fieldRules, LIMITS, rules, type Schema } from "@/lib/validation";
@@ -69,7 +69,7 @@ const serverErrorFields: [string, keyof ScheduleFormValues][] = [
 interface ScheduleFormProps {
   schedule: LichTiemChungResponse | null;
   vaccines: VacXinResponse[];
-  medicalStaff: NhanVienResponse[];
+  medicalStaff: NhanVienPhuTrachResponse[];
 }
 
 function ScheduleFormBody({ schedule, vaccines, medicalStaff }: ScheduleFormProps) {

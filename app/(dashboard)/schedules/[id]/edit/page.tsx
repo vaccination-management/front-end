@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { ScheduleForm } from "@/components/schedules/schedule-form";
 import { getActiveMedicalStaff, getSchedule, getVaccines } from "@/lib/api/staff-schedules";
 import { requireStaff } from "@/lib/auth/session";
+import { canWriteSchedules } from "@/lib/schedule-permissions";
 
 export const metadata: Metadata = {
   title: "Sửa lịch tiêm",
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default async function EditSchedulePage({ params }: PageProps<"/schedules/[id]/edit">) {
   const account = await requireStaff();
-  if (account.tenVaiTro !== "ADMIN") redirect("/schedules");
+  if (!canWriteSchedules(account.tenVaiTro)) redirect("/schedules");
   const { id } = await params;
   const [schedule, vaccines, medicalStaff] = await Promise.all([getSchedule(id), getVaccines(), getActiveMedicalStaff()]);
   if (!schedule) notFound();

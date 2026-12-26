@@ -155,6 +155,12 @@ export interface VaiTroResponse {
   moTa: string | null;
 }
 
+/** Active medical staff a schedule can be assigned to (GET /vaccination-schedules/lookups/medical-staff). */
+export interface NhanVienPhuTrachResponse {
+  maNhanVien: number;
+  hoTen: string;
+}
+
 export interface NhanVienResponse {
   maNhanVien: number;
   maTaiKhoan: number | null;
@@ -167,6 +173,12 @@ export interface NhanVienResponse {
   cmnd: string;
   diaChi: string;
   moTa: string | null;
+}
+
+/** Active medical staff a schedule can be assigned to (GET /vaccination-schedules/lookups/medical-staff). */
+export interface NhanVienPhuTrachResponse {
+  maNhanVien: number;
+  hoTen: string;
 }
 
 export interface NhanVienRequest {
