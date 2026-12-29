@@ -88,10 +88,11 @@ Trình duyệt ──HTTPS──> Vercel (Next.js, sin1) ──API_URL──> Re
 Cả ba đều dùng gói miễn phí. Các giới hạn cần biết:
 
 - **Render free chỉ có 0,1 CPU và ngủ sau 15 phút không có request.** Chạy thử image backend với giới hạn tương đương (512 MB, 0,1 CPU): RAM dùng khoảng 280 MB, nhưng khởi động mất khoảng 9 phút, các request đầu tiên sau đó 7–13 giây. Vì vậy mỗi lần backend ngủ dậy, trang sẽ báo lỗi hoặc tải rất lâu trong vài phút. Trong lúc ngủ, job gửi nhắc lịch (15 phút/lần) và job đánh dấu vắng mặt không chạy.
-  - Cách miễn phí: dùng [UptimeRobot](https://uptimerobot.com) hoặc [cron-job.org](https://cron-job.org) gọi `https://<tên-service>.onrender.com/api/v1/feedback-types` mỗi 10 phút để backend không ngủ (750 giờ free mỗi tháng của Render đủ cho 1 service chạy cả tháng). Chỉ còn lúc deploy là phải chờ khởi động.
+  - Cách miễn phí: dùng [UptimeRobot](https://uptimerobot.com) hoặc [cron-job.org](https://cron-job.org) gọi `https://<tên-service>.onrender.com/api/v1/health` mỗi 10 phút để backend không ngủ (750 giờ free mỗi tháng của Render đủ cho 1 service chạy cả tháng). Chỉ còn lúc deploy là phải chờ khởi động. `/health` không truy vấn database, nên ping không làm Neon thức (xem mục dưới); **đừng ping các API khác**.
   - Cách ổn định: nâng service lên gói Starter của Render (0,5 CPU, không ngủ).
 - **Render free chặn cổng SMTP 465 và 587**, nên không gửi được mail qua Gmail SMTP. Backend gửi mail qua API HTTPS của Brevo khi có biến `BREVO_API_KEY` (xem bước 4).
-- **Không dùng Render Postgres bản free**: database bị khóa sau 30 ngày và bị xóa sau đó 14 ngày. Neon free không hết hạn (0,5 GB).
+- **Không dùng Render Postgres bản free**: database bị khóa sau 30 ngày và bị xóa sau đó 14 ngày. Neon free không hết hạn.
+- **Neon free có 100 CU-giờ mỗi tháng** (database 0,25 CU chạy liên tục được khoảng 400 giờ, tức khoảng 16 ngày). Hết quota thì database bị khóa đến tháng sau (dữ liệu không mất). Neon tự tắt database sau 5 phút không có truy cập và không tính giờ lúc tắt, nên backend được cấu hình để không giữ database thức vô ích: `render.yaml` cho pool đóng kết nối rảnh sau 60 giây (`DB_MIN_IDLE=0`, `DB_IDLE_TIMEOUT=60000`) và gửi nhắc lịch mỗi giờ thay vì 15 phút (`REMINDER_SEND_CRON`). Theo dõi mức dùng ở mục **Usage** của project Neon; ở trang branch `production`, bấm vào **Default compute** (mặc định `0.25 ↔ 2 CU`) để hạ mức tối đa xuống 0,25 CU cho đỡ tốn giờ.
 
 ### 1. Database trên Neon
 
@@ -114,7 +115,7 @@ Cả ba đều dùng gói miễn phí. Các giới hạn cần biết:
    | `CORS_ALLOWED_ORIGINS` | Giống `FRONTEND_URL` |
    | `BREVO_API_KEY`, `MAIL_FROM` | Xem bước 4 (để trống thì backend vẫn chạy, chỉ không gửi được mail) |
 
-3. Chờ deploy xong (log có dòng `Started ...Application`; trên gói free mất khoảng 10 phút). Lần đầu Hibernate tự tạo bảng trên Neon. Kiểm tra `https://<tên-service>.onrender.com/api/v1/feedback-types` trả về JSON.
+3. Chờ deploy xong (log có dòng `Started ...Application`; trên gói free mất khoảng 10 phút). Lần đầu Hibernate tự tạo bảng trên Neon. Kiểm tra `https://<tên-service>.onrender.com/api/v1/health` trả về `{"status":"UP"}`.
 4. **Dữ liệu mẫu** (chỉ trên database rỗng, sau khi backend đã khởi động một lần): mở **SQL Editor** của Neon, dán toàn bộ file `src/main/resources/db/seed_data_postgres.sql` của repo backend rồi chạy. Tài khoản `admin`… mật khẩu `123456`, nhớ đổi mật khẩu ngay.
 
 ### 3. Frontend trên Vercel
